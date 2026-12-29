@@ -6,9 +6,9 @@ A command line client of the engine, to test it by hand and automatically. The p
 
 ## Rules
 
-- Use the engine **only through its package API**: `import { … } from "mystery-game-engine"`. Never import files from `engine/engine/src/`; the engine's `exports` field blocks it anyway.
+- Use the engine **only through its package API**: `import { … } from "mystery-game-engine"`. Never import files from `engine/src/`; the engine's `exports` field blocks it anyway.
 - Hold no game rules. Sizes, answers, outcomes and winners come from the engine. If a rule is missing, it belongs in the prototype first, then in the engine.
-- Follow the code style, types, comments, tests and formatting rules of `engine/engine/CLAUDE.md`. The client is in TypeScript too.
+- Follow the code style, types, comments, tests and formatting rules of `engine/src/CLAUDE.md`. The client is in TypeScript too.
 - The client is a shell: it reads input, calls the engine and prints. Keep what decides or formats in pure functions that return a value, and leave reading, printing, time and randomness to the edges (`shared/terminal/`, `clock`, `seed`, `web/server.ts`), passed in as parameters.
 - What comes from outside is not typed yet: a typed line and an option are a `string`, an environment value is `string | undefined`, and parsed JSON is `unknown`. Read it once, at the edge, into a typed value, or refuse it; never cast it with `as`. This checks only the form: whether a size or a move is allowed is the engine's answer.
 - Use the engine's own types, with `import type { … } from "mystery-game-engine"`. Never declare a copy of one.
@@ -16,7 +16,7 @@ A command line client of the engine, to test it by hand and automatically. The p
 
 ## The engine
 
-`engine/` is a git submodule of `RegularNormalDev/mystery-game-js` that follows its `develop` branch. The engine is the package in `engine/engine/`, and the prototype it implements is in `engine/prototype/`. So the client always follows the same delivery as its engine.
+`engine/` is a git submodule of `RegularNormalDev/mystery-game-engine-js` that follows its `develop` branch. The engine is the package at its root, and the prototype it implements is in `engine/prototype/`. So the client always follows the same delivery as its engine.
 
 - Treat it as read-only: never edit files in it. Its `CLAUDE.md` files are the rules of that repository. Here only the ones this file names apply.
 - The recorded commit moves only on purpose, in its own commit: to start a delivery, or to bring in a fix.
@@ -28,12 +28,12 @@ A command line client of the engine, to test it by hand and automatically. The p
 | Path             | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bin/mystery.ts` | CLI entry: one command, the arrow-key menu, or the typed shell (see "Entry")                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `src/`           | Client code, grouped by flow like `engine/engine/src/`: see "Source folders" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `src/`           | Client code, grouped by flow like `engine/src/`: see "Source folders" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `web/`           | Browser terminal: `server.ts` runs the CLI per WebSocket session (`/` the menu, `/?mode=shell` the typed shell), `index.html` shows it with xterm.js and sends raw keys                                                                                                                                                                                                                                                                                                                                                                                   |
 | `test/unit/`     | `node:test` unit tests for `src/`, in the same folders as `src/`. Helpers live in `test/support/`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `test/e2e/`      | Playwright runner: `cli.spec.ts` (the CLI as a process), `web-server.spec.ts` (the web server, on its own port) and `web-terminal.spec.ts` (the browser terminal) and one file per module with client evidence: `final-answer.spec.ts`, `guessing-response.spec.ts`, `guess.spec.ts`, `item-collection.spec.ts`, `game-settings.spec.ts`, `game-session.spec.ts`, `match.spec.ts`, `turn.spec.ts` and `sequential-main-turn.spec.ts` (the prototype's cases as evidence, with a screenshot or the game's output each, and that module's own client flows) |
 
-The engine is linked with `"mystery-game-engine": "file:./engine/engine"`.
+The engine is linked with `"mystery-game-engine": "file:./engine"`.
 
 ## Source folders
 
@@ -71,7 +71,7 @@ Every sentence the client shows (menus, hints, help, banners, game output, usage
 ## Commands
 
 ```sh
-npm install                     # also links engine/engine
+npm install                     # also links engine/
 npm start                       # in a terminal: the arrow-key menu
 node bin/mystery.ts shell       # typed commands: mystery>
 node bin/mystery.ts menu        # the menu, also when stdin is a pipe
