@@ -3,9 +3,10 @@
 import { FinalAnswerAction, runScale } from "mystery-game-engine";
 
 import { clientAnswerFor } from "./answers.ts";
+import { finalAnswerGame } from "../core/client-core.ts";
 import {
+  CLIENT_ID,
   SCENARIO_BLOCKS,
-  finalAnswerGame,
   sizesToTryOf,
 } from "../shared/game/client-games.ts";
 import {
@@ -74,7 +75,7 @@ function runFinalAnswerGames(
     move: answerFor(entryAt(subsets, 0).items),
   });
   return runScale(
-    finalAnswerGame(null, SCENARIO_BLOCKS),
+    finalAnswerGame(CLIENT_ID, null, SCENARIO_BLOCKS),
     sizesToTryOf(options),
     clientMoveFor,
     context.seed,
