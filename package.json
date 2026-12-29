@@ -5,7 +5,8 @@
   "description": "A command line client of mystery-game-engine, the demo of how a client uses it.",
   "type": "module",
   "exports": {
-    "./core": "./src/core/client-core.ts"
+    "./core": "./src/core/client-core.ts",
+    "./texts": "./src/shared/view/texts.ts"
   },
   "bin": {
     "mystery": "./bin/mystery.ts"
@@ -44,6 +45,7 @@
     "@playwright/test": "1.66.0",
     "@types/node": "22.20.8",
     "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-jsdoc": "65.8.0",

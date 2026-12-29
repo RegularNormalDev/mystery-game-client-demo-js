@@ -76,6 +76,10 @@ The evidence commands use the rules of one action without a game:
 - `guessing-response/respond.ts`, for `respond`: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
 - `item-collection/partition.ts`, for `partition`: `createSubset`, `partitionItemSet` and `findSubset`.
 
+## Your own app
+
+An app with its own look can play the same games: `src/core/` starts a game, sends the moves and says what happened as data, in a browser or in Node. [`docs/core.md`](docs/core.md) shows how to link it and play.
+
 ## Layout
 
 | Path                       | Contents                                                                                    |
@@ -95,13 +99,14 @@ The evidence commands use the rules of one action without a game:
 | `src/shared/menu/`         | The arrow-key screens                                                                       |
 | `src/shared/terminal/`     | Key and line terminals                                                                      |
 | `web/`                     | The browser terminal                                                                        |
+| `docs/`                    | The guide to play the game in your own app                                                  |
 
 ## Tests
 
 ```sh
 npm test                         # unit tests
 npx playwright install chromium  # once
-npm run test:e2e                 # the CLI and the browser terminal
+npm run test:e2e                 # the CLI, the browser terminal and the core in a browser
 ```
 
 Detailed rules for contributors are in [`CLAUDE.md`](CLAUDE.md).
