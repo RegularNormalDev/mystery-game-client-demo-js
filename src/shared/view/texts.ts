@@ -1,15 +1,14 @@
 // Every sentence the client shows is in texts.en.json, so the wording and the
 // vocabulary can be read and reviewed in one place. Code asks for a text by
 // its key, such as text("menu.exit"), and fills the {names} in it.
-import { readFileSync } from "node:fs";
+// The file is imported, not read, so that it also loads in a browser.
+import englishTexts from "./texts.en.json" with { type: "json" };
 
 /** One text (a list is several lines), or a group of them. */
 type TextNode = string | readonly string[] | TextGroup;
 export type TextGroup = { readonly [name: string]: TextNode };
 
-const TEXTS: TextGroup = JSON.parse(
-  readFileSync(new URL("./texts.en.json", import.meta.url), "utf8"),
-);
+const TEXTS: TextGroup = englishTexts;
 const PLACEHOLDER = /\{([A-Za-z][\w.]*)\}/g;
 const TERM_PREFIX = "vocabulary.";
 
