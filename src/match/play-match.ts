@@ -8,13 +8,8 @@ import {
   validateSeed,
 } from "mystery-game-engine";
 
-import type {
-  GameSettings,
-  PlayerView,
-  SessionView,
-  SetSizes,
-} from "mystery-game-engine";
-import { itemsOf } from "../shared/game/read-items.ts";
+import type { GameFacts } from "../core/client-core.ts";
+import type { GameSettings, SetSizes } from "mystery-game-engine";
 import { matchGameOf } from "../shared/game/client-games.ts";
 import { formatItems } from "../shared/view/formatting.ts";
 import {
@@ -27,7 +22,7 @@ import {
 } from "../shared/game/session-game.ts";
 import { text } from "../shared/view/texts.ts";
 import { MOVE_INPUTS } from "./moves.ts";
-import { openReport, reportTurn, shownToYou } from "./match-output.ts";
+import { formatShownToYou, reportTurn } from "./match-output.ts";
 import type { CommandContext, Terminal } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
 import type { GamePlay } from "../shared/game/session-game.ts";
@@ -47,30 +42,30 @@ export async function playMatch(
   if (!(await introduce(settings, context))) {
     return;
   }
-  const session = startGame(settings, context);
-  if (session === null) {
+  const game = startGame(settings, context);
+  if (game === null) {
     return;
   }
-  const end = await playGame(session, context, matchPlay(context));
+  const end = await playGame(game, context, matchPlay(context));
   if (end === null) {
     terminal.print(text("match.noMove"));
     return;
   }
-  await reportWinner(end, context);
+  await reportWinner(end.facts, context);
 }
 
 function matchPlay(context: CommandContext): GamePlay {
   const { terminal } = context;
   const printer = newTurnPrinter(
     context,
-    ({ player }) => terminal.print(seatLine(player)),
+    (facts) => terminal.print(seatLine(facts)),
     reportTurn,
   );
   return {
-    askMove: (view, timer) => askForMove(view, terminal, timer),
-    showView: printer.showView,
-    showOpen: (view) => printer.showOpen(openReport(view)),
-    remind: (view) => remind(view, terminal),
+    askMove: (facts, timer) => askForMove(facts, terminal, timer),
+    showUpdate: printer.showUpdate,
+    showOpen: printer.showOpen,
+    remind: (facts) => remind(facts, terminal),
     invalidKey: "match.invalid",
   };
 }
@@ -145,7 +140,7 @@ async function typeWelcome(
   terminal.print("");
 }
 
-function seatLine({ position, players }: PlayerView): string {
+function seatLine({ position, players }: GameFacts): string {
   return text("play.seat", { position, players: players.length });
 }
 
@@ -153,27 +148,28 @@ function seatLine({ position, players }: PlayerView): string {
  * What the client would scroll back for, before each prompt: the sets, what
  * was shown to them, and the guess to respond to, if a bot guessed.
  */
-function remind(view: SessionView, terminal: Terminal): void {
-  const { player } = view;
-  const shown = shownToYou(view);
-  printGlobalItemSet(player, terminal);
-  terminal.print(text("play.yourSet", { own: formatItems(player.playerSet) }));
+function remind(facts: GameFacts, terminal: Terminal): void {
+  const shown = formatShownToYou(facts.shownToYou);
+  printGlobalItemSet(facts, terminal);
+  terminal.print(text("play.yourSet", { own: formatItems(facts.playerSet) }));
   terminal.print(
     shown.length === 0
       ? text("match.shownNothing")
       : text("match.shownToYou", { shown: shown.join(", ") }),
   );
-  printAsked(player.subTurn, terminal);
+  printAsked(facts.guessToRespondTo, terminal);
 }
 
-/** @param subTurn Null on the client's own turn. */
-function printAsked(subTurn: PlayerView["subTurn"], terminal: Terminal): void {
-  if (subTurn === null) {
+/** @param guess Null on the client's own turn. */
+function printAsked(
+  guess: GameFacts["guessToRespondTo"],
+  terminal: Terminal,
+): void {
+  if (guess === null) {
     return;
   }
-  const position = subTurn.mainAction.actorPosition;
-  const items = formatItems(itemsOf(subTurn.mainMove));
-  terminal.print(text("match.asked", { position, items }));
+  const items = formatItems(guess.items);
+  terminal.print(text("match.asked", { position: guess.position, items }));
 }
 
 /**
@@ -182,10 +178,10 @@ function printAsked(subTurn: PlayerView["subTurn"], terminal: Terminal): void {
  * @returns Null when input ended.
  */
 function askForMove(
-  { player }: SessionView,
+  { guessToRespondTo }: GameFacts,
   terminal: Terminal,
   timer?: Timer,
 ): Promise<unknown> {
-  const input = MOVE_INPUTS[player.subTurn === null ? "action" : "response"];
+  const input = MOVE_INPUTS[guessToRespondTo === null ? "action" : "response"];
   return askUntilRead(terminal, input.prompt, input.hint, input.read, timer);
 }

@@ -1,13 +1,9 @@
 // Plain-text formatting of the reports of guessing response rounds.
-import {
-  formatSets,
-  formatShown,
-  guessOutcomeOf,
-} from "../shared/game/guess-game.ts";
+import { TurnEventType, eventsOfTurn } from "../core/client-core.ts";
+import { formatSets, formatShown, shownIn } from "../shared/game/guess-game.ts";
 import { formatItems, formatStatus, table } from "../shared/view/formatting.ts";
-import type { GameReport, PlayedTurn } from "mystery-game-engine";
+import type { GameReport, Item, PlayedTurn } from "mystery-game-engine";
 import { entryAt } from "../shared/entry-at.ts";
-import { itemsOf } from "../shared/game/read-items.ts";
 import type { Column } from "../shared/view/formatting.ts";
 import { text } from "../shared/view/texts.ts";
 import type { GameSets } from "../shared/game/guess-game.ts";
@@ -44,12 +40,11 @@ export function formatGuessingScenarioReport(
   if (report.partition === null || report.playedTurns === null) {
     return formatStatus(report);
   }
-  const turn = entryAt(report.playedTurns, 0);
-  const { shownBy, shownItem } = guessOutcomeOf(turn);
+  const { guess, shownBy, shownItem } = guessIn(report.playedTurns);
   return [
     ...formatStatus(report),
     ...formatSets(report.partition),
-    text("result.guess", { items: formatItems(itemsOf(turn.move)) }),
+    text("result.guess", { items: formatItems(guess) }),
     formatShown(shownBy, shownItem),
   ];
 }
@@ -89,6 +84,18 @@ function reportCells({
 
 /** Who showed and what, with a dash for each when nobody did. */
 function shownCells(playedTurns: readonly PlayedTurn[]): readonly string[] {
-  const { shownBy, shownItem } = guessOutcomeOf(entryAt(playedTurns, 0));
+  const { shownBy, shownItem } = guessIn(playedTurns);
   return [String(shownBy ?? "-"), String(shownItem ?? "-")];
+}
+
+/** The guess of the bot, who showed an item and which one. */
+function guessIn(playedTurns: readonly PlayedTurn[]): {
+  readonly guess: readonly Item[];
+} & ReturnType<typeof shownIn> {
+  const events = eventsOfTurn(entryAt(playedTurns, 0));
+  const first = entryAt(events, 0);
+  if (first.type !== TurnEventType.Guessed) {
+    throw new Error(`expected a guess, got ${JSON.stringify(first)}`);
+  }
+  return { guess: first.items, ...shownIn(events) };
 }

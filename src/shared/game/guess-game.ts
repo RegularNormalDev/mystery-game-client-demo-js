@@ -1,13 +1,13 @@
 // What the flows with a guess have in common: their menu settings, and what
 // is printed about the guess and its responses, from what the engine shows.
-import { GuessAction, Hidden } from "mystery-game-engine";
+import { Hidden, TurnEventType } from "../../core/client-core.ts";
 import type {
-  GuessOutcome,
-  Item,
-  ItemSubset,
-  PlayedTurn,
-  SessionView,
-} from "mystery-game-engine";
+  GameFacts,
+  GameUpdate,
+  ShowedEvent,
+  TurnEvent,
+} from "../../core/client-core.ts";
+import type { Item, ItemSubset } from "mystery-game-engine";
 
 import {
   DEBUG_FIELD,
@@ -17,7 +17,8 @@ import {
   PLAYERS_FIELD,
   SEED_FIELD,
 } from "../menu/flow-screen.ts";
-import { guessSteps, printParagraph, printReport } from "./turn-report.ts";
+import { guessSteps, printParagraph } from "./turn-report.ts";
+import type { TurnReport } from "./turn-report.ts";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext, Terminal } from "../../program/commands.ts";
@@ -29,9 +30,6 @@ export type GameSets = {
   readonly subsets: readonly Pick<ItemSubset, "ownerPosition" | "items">[];
   readonly remainingItemSet: readonly Item[];
 };
-
-/** Who responded to a guess, and with what. */
-type Responses = Pick<GuessOutcome, "skippedBy" | "shownBy" | "shownItem">;
 
 /** The sizes a flow with a guess offers in the menu. */
 export const GAME_SIZE_FIELDS = [
@@ -48,19 +46,16 @@ export const GUESS_GAME_FIELDS = [...GAME_SIZE_FIELDS, SEED_FIELD, DEBUG_FIELD];
  * Prints the Global Item Set and the client's own set, the only one they see.
  *
  * @example
- * announceOwnSet(view, terminal);
+ * announceOwnSet(facts, terminal);
  */
-export function announceOwnSet(
-  { player }: SessionView,
-  terminal: Terminal,
-): void {
-  const all = formatItems(player.globalItemSet);
+export function announceOwnSet(facts: GameFacts, terminal: Terminal): void {
+  const all = formatItems(facts.globalItemSet);
   terminal.print(text("play.globalItemSet", { items: all }));
   terminal.print(
     text("play.youArePlayer", {
-      position: player.position,
-      players: player.players.length,
-      own: formatItems(player.playerSet),
+      position: facts.position,
+      players: facts.players.length,
+      own: formatItems(facts.playerSet),
     }),
   );
 }
@@ -70,25 +65,24 @@ export function announceOwnSet(
  * client may know it.
  *
  * @example
- * formatResponses({ skippedBy: [2], shownBy: 3, shownItem: 7 });
+ * formatResponses([{ type: "Skipped", position: 2 }, { type: "Showed", position: 3, item: 7 }]);
  * // ["Player 2 skips", "Player 3 shows 7"]
  */
-export function formatResponses({
-  skippedBy,
-  shownBy,
-  shownItem,
-}: Responses): readonly string[] {
-  const skips = skippedBy.map((position) =>
-    text("play.playerSkips", { position }),
-  );
-  if (shownBy === null) {
-    return skips;
-  }
-  const key =
-    shownItem === Hidden
-      ? "guessingResponse.playerShowsHidden"
-      : "play.playerShows";
-  return [...skips, text(key, { position: shownBy, item: shownItem })];
+export function formatResponses(
+  events: readonly TurnEvent[],
+): readonly string[] {
+  return events.flatMap((event) => {
+    if (event.type === TurnEventType.Skipped) {
+      return [text("play.playerSkips", { position: event.position })];
+    }
+    return event.type === TurnEventType.Showed ? [formatShowed(event)] : [];
+  });
+}
+
+function formatShowed({ position, item }: ShowedEvent): string {
+  return item === Hidden
+    ? text("guessingResponse.playerShowsHidden", { position })
+    : text("play.playerShows", { position, item });
 }
 
 /**
@@ -114,6 +108,26 @@ export function formatSets(partition: GameSets): readonly string[] {
   return [finalAnswer, ...held, text("play.remaining", { items: remaining })];
 }
 
+/** Who showed an item, and which one: null for both when everyone skipped. */
+type Shown = {
+  readonly shownBy: number | null;
+  readonly shownItem: ShowedEvent["item"] | null;
+};
+
+/**
+ * @example
+ * shownIn(events); // { shownBy: 2, shownItem: 7 }
+ *
+ * @param events Of one guess.
+ */
+export function shownIn(events: readonly TurnEvent[]): Shown {
+  const showed = events.find((event) => event.type === TurnEventType.Showed);
+  return {
+    shownBy: showed?.position ?? null,
+    shownItem: showed?.item ?? null,
+  };
+}
+
 /**
  * @example
  * formatShown(2, 7); // "Shown: 7 by player 2"
@@ -122,8 +136,8 @@ export function formatSets(partition: GameSets): readonly string[] {
  * @param shownItem Hidden when the client may not know it.
  */
 export function formatShown(
-  shownBy: number | null,
-  shownItem: GuessOutcome["shownItem"],
+  shownBy: Shown["shownBy"],
+  shownItem: Shown["shownItem"],
 ): string {
   if (shownBy === null) {
     return text("play.shownNothing");
@@ -135,26 +149,18 @@ export function formatShown(
 }
 
 /**
- * Before the guess is answered, `announce` prints what the client knows; once
- * the main turn is finished, every response, as the client may know it.
+ * The one turn of a tutorial, without a head: the client knows the guess
+ * already.
  *
  * @example
- * await showGuessGame(view, context, () => announceOwnSet(view, terminal));
+ * reportResponses(events, facts).line; // "Player 2 skips\nPlayer 3 shows 7"
  */
-export async function showGuessGame(
-  view: SessionView,
-  context: CommandContext,
-  announce: () => void,
-): Promise<void> {
-  const [turn] = view.player.playedTurns;
-  if (turn === undefined) {
-    announce();
-    return;
-  }
-  const outcome = guessOutcomeOf(turn);
-  const line = formatResponses(outcome).join("\n");
-  const steps = guessSteps(outcome, view.player.position);
-  await printReport({ line, head: null, steps }, context);
+export function reportResponses(
+  events: readonly TurnEvent[],
+  { position }: GameFacts,
+): TurnReport {
+  const line = formatResponses(events).join("\n");
+  return { line, head: null, steps: guessSteps(events, position) };
 }
 
 /**
@@ -162,38 +168,19 @@ export async function showGuessGame(
  * the client may know it.
  *
  * @example
- * await reportGuessGameEnd(lastView, context);
+ * await reportGuessGameEnd(end, context);
  *
- * @param view The last one: the game is over, with its sets.
+ * @param end The last update: the game is over, with its sets.
  */
 export async function reportGuessGameEnd(
-  view: SessionView,
+  end: GameUpdate,
   context: CommandContext,
 ): Promise<void> {
-  const turn = entryAt(view.player.playedTurns, 0);
-  const { shownBy, shownItem } = guessOutcomeOf(turn);
+  const { shownBy, shownItem } = shownIn(end.events);
   const shown = formatShown(shownBy, shownItem);
   await printParagraph(
-    [...formatSets(revealed(view.partition)), shown],
+    [...formatSets(revealed(end.facts.partition)), shown],
     context,
   );
   context.debugLog("play.end", { shownBy, shownItem });
-}
-
-/**
- * What a guess got back. The engine does not say what the outcome of a turn
- * is, as each action gives its own, so the action is checked first.
- *
- * @example
- * guessOutcomeOf(turn).shownBy; // 3
- *
- * @throws {Error} When the turn is not a guess.
- */
-export function guessOutcomeOf({ action, outcome }: PlayedTurn): GuessOutcome {
-  if (action?.kind !== GuessAction) {
-    const received = JSON.stringify(outcome);
-    throw new Error(`the turn is not a guess: expected one, got ${received}`);
-  }
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- GuessAction gives only this outcome
-  return outcome as GuessOutcome;
 }

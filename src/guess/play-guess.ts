@@ -2,17 +2,17 @@
 // respond at once. It is the engine's tutorial of the guess: one main turn,
 // and every set is shown at the end. The engine checks the guess, judges every
 // response and says what the client may see.
-import { GuessAction } from "mystery-game-engine";
-
-import { guessGame, sizesOf } from "../shared/game/client-games.ts";
+import { GuessAction, guessGame } from "../core/client-core.ts";
+import { CLIENT_ID, sizesOf } from "../shared/game/client-games.ts";
 import {
   announceOwnSet,
   reportGuessGameEnd,
-  showGuessGame,
+  reportResponses,
 } from "../shared/game/guess-game.ts";
 import { mainMoveReader } from "../shared/game/read-items.ts";
 import {
   askUntilRead,
+  newTurnPrinter,
   playGame,
   startGame,
 } from "../shared/game/session-game.ts";
@@ -31,11 +31,11 @@ export async function playGuess(
   context: CommandContext,
 ): Promise<void> {
   const { terminal } = context;
-  const session = startGame(guessGame(sizesOf(options)), context);
-  if (session === null) {
+  const game = startGame(guessGame(CLIENT_ID, sizesOf(options)), context);
+  if (game === null) {
     return;
   }
-  const end = await playGame(session, context, gamePlay(context));
+  const end = await playGame(game, context, gamePlay(context));
   if (end === null) {
     terminal.print(text("guess.noGuess"));
     return;
@@ -47,8 +47,11 @@ function gamePlay(context: CommandContext): GamePlay {
   const { terminal } = context;
   return {
     askMove: () => askForGuess(terminal),
-    showView: (view) =>
-      showGuessGame(view, context, () => announceOwnSet(view, terminal)),
+    showUpdate: newTurnPrinter(
+      context,
+      (facts) => announceOwnSet(facts, terminal),
+      reportResponses,
+    ).showUpdate,
     invalidKey: "guess.invalid",
   };
 }

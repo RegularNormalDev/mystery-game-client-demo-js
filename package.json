@@ -4,6 +4,9 @@
   "private": true,
   "description": "A command line client of mystery-game-engine, the demo of how a client uses it.",
   "type": "module",
+  "exports": {
+    "./core": "./src/core/client-core.ts"
+  },
   "bin": {
     "mystery": "./bin/mystery.ts"
   },

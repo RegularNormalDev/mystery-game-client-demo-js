@@ -9,6 +9,7 @@ import {
   formatShown,
 } from "../../../../src/shared/game/guess-game.ts";
 import { partition } from "../../../support/game-sets.ts";
+import { responsesTo } from "../../../support/guess-turn.ts";
 
 describe("results of a game with a guess", () => {
   test("the sets are listed, then the Remaining Item Set", () => {
@@ -40,19 +41,23 @@ describe("results of a game with a guess", () => {
 describe("the responses to a guess", () => {
   test("who skipped, then who showed what, in the order they responded", () => {
     assert.deepEqual(
-      formatResponses({ skippedBy: [2, 3], shownBy: 4, shownItem: 7 }),
+      formatResponses(
+        responsesTo({ skippedBy: [2, 3], shownBy: 4, shownItem: 7 }),
+      ),
       ["Player 2 skips", "Player 3 skips", "Player 4 shows 7"],
     );
   });
 
   test("an item the client may not know stays hidden", () => {
     const outcome = { skippedBy: [], shownBy: 3, shownItem: Hidden };
-    assert.deepEqual(formatResponses(outcome), ["Player 3 shows an item"]);
+    assert.deepEqual(formatResponses(responsesTo(outcome)), [
+      "Player 3 shows an item",
+    ]);
     assert.equal(formatShown(3, Hidden), "Shown: a hidden item by player 3");
   });
 
   test("when every player skipped, there is no shown line", () => {
     const outcome = { skippedBy: [2], shownBy: null, shownItem: null };
-    assert.deepEqual(formatResponses(outcome), ["Player 2 skips"]);
+    assert.deepEqual(formatResponses(responsesTo(outcome)), ["Player 2 skips"]);
   });
 });
