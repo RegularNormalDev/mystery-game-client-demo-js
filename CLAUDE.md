@@ -1,4 +1,4 @@
-# client/CLAUDE.md
+# CLAUDE.md
 
 ## Purpose
 
@@ -6,25 +6,34 @@ A command line client of the engine, to test it by hand and automatically. The p
 
 ## Rules
 
-- Use the engine **only through its package API**: `import { … } from "mystery-game-engine"`. Never import files from `engine/src/`; the engine's `exports` field blocks it anyway.
-- Hold no game rules. Sizes, answers, outcomes and winners come from the engine. If a rule is missing, it belongs in the prototype first, then in `engine/`.
-- Follow the code style, types, comments, tests and formatting rules of `engine/CLAUDE.md`. The client is in TypeScript too.
+- Use the engine **only through its package API**: `import { … } from "mystery-game-engine"`. Never import files from `engine/engine/src/`; the engine's `exports` field blocks it anyway.
+- Hold no game rules. Sizes, answers, outcomes and winners come from the engine. If a rule is missing, it belongs in the prototype first, then in the engine.
+- Follow the code style, types, comments, tests and formatting rules of `engine/engine/CLAUDE.md`. The client is in TypeScript too.
 - The client is a shell: it reads input, calls the engine and prints. Keep what decides or formats in pure functions that return a value, and leave reading, printing, time and randomness to the edges (`shared/terminal/`, `clock`, `seed`, `web/server.ts`), passed in as parameters.
 - What comes from outside is not typed yet: a typed line and an option are a `string`, an environment value is `string | undefined`, and parsed JSON is `unknown`. Read it once, at the edge, into a typed value, or refuse it; never cast it with `as`. This checks only the form: whether a size or a move is allowed is the engine's answer.
 - Use the engine's own types, with `import type { … } from "mystery-game-engine"`. Never declare a copy of one.
 - User-facing output is plain text on stdout. Debugging logs are structured JSON on stderr (`--debug`), and the web server logs JSON lines.
+
+## The engine
+
+`engine/` is a git submodule of `RegularNormalDev/mystery-game-js` that follows its `develop` branch. The engine is the package in `engine/engine/`, and the prototype it implements is in `engine/prototype/`. So the client always follows the same delivery as its engine.
+
+- Treat it as read-only: never edit files in it. Its `CLAUDE.md` files are the rules of that repository. Here only the ones this file names apply.
+- The recorded commit moves only on purpose, in its own commit: to start a delivery, or to bring in a fix.
+- **A problem in the engine:** stop, and do not work around it here. Open an issue in the engine's repository with what you did, what you expected and what happened, and tell the user. If the rule itself is missing, ambiguous or contradictory, it is a loophole of the prototype: open the issue there, with the label `loophole`.
+- Some tools come from there too, so they are not copied: the lint rules (`engine/eslint.shared.js`), the compiler options (`engine/tsconfig.json`) and the CI report (`engine/scripts/ci-report.ts`, with the settings in `ci-report.json`).
 
 ## Layout
 
 | Path             | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bin/mystery.ts` | CLI entry: one command, the arrow-key menu, or the typed shell (see "Entry")                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `src/`           | Client code, grouped by flow like `engine/src/`: see "Source folders" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `src/`           | Client code, grouped by flow like `engine/engine/src/`: see "Source folders" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `web/`           | Browser terminal: `server.ts` runs the CLI per WebSocket session (`/` the menu, `/?mode=shell` the typed shell), `index.html` shows it with xterm.js and sends raw keys                                                                                                                                                                                                                                                                                                                                                                                   |
 | `test/unit/`     | `node:test` unit tests for `src/`, in the same folders as `src/`. Helpers live in `test/support/`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `test/e2e/`      | Playwright runner: `cli.spec.ts` (the CLI as a process), `web-server.spec.ts` (the web server, on its own port) and `web-terminal.spec.ts` (the browser terminal) and one file per module with client evidence: `final-answer.spec.ts`, `guessing-response.spec.ts`, `guess.spec.ts`, `item-collection.spec.ts`, `game-settings.spec.ts`, `game-session.spec.ts`, `match.spec.ts`, `turn.spec.ts` and `sequential-main-turn.spec.ts` (the prototype's cases as evidence, with a screenshot or the game's output each, and that module's own client flows) |
 
-The engine is linked with `"mystery-game-engine": "file:../engine"`.
+The engine is linked with `"mystery-game-engine": "file:./engine/engine"`.
 
 ## Source folders
 
@@ -62,7 +71,7 @@ Every sentence the client shows (menus, hints, help, banners, game output, usage
 ## Commands
 
 ```sh
-npm install                     # also links ../engine
+npm install                     # also links engine/engine
 npm start                       # in a terminal: the arrow-key menu
 node bin/mystery.ts shell       # typed commands: mystery>
 node bin/mystery.ts menu        # the menu, also when stdin is a pipe
@@ -83,7 +92,7 @@ node bin/mystery.ts respond --global 8 --correct 1,2 --held 3,4,5 --others 6 --g
 npm run web                     # browser terminal on http://localhost:4173
 ```
 
-- Words follow `prototype/vocabulary.md`.
+- Words follow `engine/prototype/vocabulary.md`.
 - Every `play-*` command is one game session of the engine: you are the only player of the client, and bots play the other positions, at once (`shared/game/client-games.ts`).
 - In the guessing response flow a bot guesses at random as player 1 and the client is player 2, the first to respond. The guess has `--final-answer-set` items. An item another player shows stays hidden.
 - In `play-guess` you are player 1 and guess; the bots respond, and you see what is shown. An invalid guess is asked again. Both are the engine's tutorials: one main turn, and every set is shown at the end.
@@ -134,7 +143,7 @@ The browser terminal passes `?animation=on|off|slow|normal|fast` and `?emoji=on|
 
 Before the first end-to-end run: `npx playwright install chromium`.
 
-Each module that has client evidence has its own Playwright file, and the PR report shows a section per module, ahead of the generic tables, the actions first: `final-answer.spec.ts` (as `judge` commands, and the cases of a match, F2 to F10, as games of `play-final-answer` with their output attached), `guessing-response.spec.ts` (as `respond` commands), `guess.spec.ts` (every case a game of `play-guess` or `play-match`, with its output attached: the engine has no public `acceptGuess`, so no command checks one guess; it runs in the `cli` project) and `item-collection.spec.ts` (T1 to P2 as `partition` commands). Then `game-settings.spec.ts`, `game-session.spec.ts`, `match.spec.ts`, and one Turn section for `turn.spec.ts` and `sequential-main-turn.spec.ts`, whose IDs repeat, so each case is named by its file. These hold **story tests**: one game, or a few, that show several cases, named by all their IDs (`S1 M1 V2 a guess, seen by each player`), with the output attached. `games.ts` reads the deal of a seed (`dealOf`, from the `--debug` line) and plays games with their output attached (`playGame`, `playGames`); `playOnTheClock` types a line a number of milliseconds after a prompt, for the time limits. Each section ends with the cases no client can reach, from `clientUnreachable` in `review/modules.json`. The order is `MODULES` in `scripts/ci-report/markdown.ts`. `evidence.ts` holds what these files share. `cli.spec.ts` and `web-terminal.spec.ts` hold only what is shared by both modules.
+Each module that has client evidence has its own Playwright file, and the PR report shows a section per module, ahead of the generic tables, the actions first: `final-answer.spec.ts` (as `judge` commands, and the cases of a match, F2 to F10, as games of `play-final-answer` with their output attached), `guessing-response.spec.ts` (as `respond` commands), `guess.spec.ts` (every case a game of `play-guess` or `play-match`, with its output attached: the engine has no public `acceptGuess`, so no command checks one guess; it runs in the `cli` project) and `item-collection.spec.ts` (T1 to P2 as `partition` commands). Then `game-settings.spec.ts`, `game-session.spec.ts`, `match.spec.ts`, and one Turn section for `turn.spec.ts` and `sequential-main-turn.spec.ts`, whose IDs repeat, so each case is named by its file. These hold **story tests**: one game, or a few, that show several cases, named by all their IDs (`S1 M1 V2 a guess, seen by each player`), with the output attached. `games.ts` reads the deal of a seed (`dealOf`, from the `--debug` line) and plays games with their output attached (`playGame`, `playGames`); `playOnTheClock` types a line a number of milliseconds after a prompt, for the time limits. Each section ends with the cases no client can reach, from `clientUnreachable` in `evidence/modules.json`. The order is `sections` in `ci-report.json`. `evidence.ts` holds what these files share. `cli.spec.ts` and `web-terminal.spec.ts` hold only what is shared by both modules.
 
 The browser tests wait up to 15 s for a text (`expect.timeout` of the `web-terminal` project), not Playwright's 5 s: each page starts its own CLI process, which a busy machine or a small CI runner can slow down. There are no retries, so a real failure always shows.
 
@@ -156,7 +165,7 @@ Keep the version pinned. Upgrade it on purpose, in its own commit.
 
 ### Procedure
 
-1. Start the browser terminal in the background: `cd client && npm run web`. Wait for the `server.ready` JSON line.
+1. Start the browser terminal in the background: `npm run web`. Wait for the `server.ready` JSON line.
 2. `browser_navigate` to `http://localhost:4173/?mode=shell` (the typed shell; plain `http://localhost:4173` is the arrow-key menu, see M16 to M18). If the browser is missing, call `browser_install` first.
 3. Wait until the page shows `mystery> ` (`browser_wait_for` with that text).
 4. For each flow below: click the terminal, `browser_type` the command, `browser_press_key` `Enter`, then `browser_wait_for` the expected text and read the result with `browser_snapshot`. The `Terminal transcript` element holds the full plain-text output.
@@ -206,3 +215,27 @@ Keep the version pinned. Upgrade it on purpose, in its own commit.
 | M37 | Menu: `ArrowDown` twice, `Enter` (Settings), `ArrowRight`, `ArrowDown`, `ArrowRight`, `Escape`                                                                                                                                                                                                                                     | `> Animation  < off >` (the server runs with `MYSTERY_ANIMATION=off` in tests; Normal otherwise) and its hint; then `< slow >`; `ArrowDown`, `ArrowRight` switch `Emoji` from `off` to `on`; `Escape` returns to `What do you want to do?` |
 | M38 | Open `http://localhost:4173/?mode=shell&animation=fast&emoji=on`, then `play-match --seed 4 --players 2 --position 1`, then `Enter` at `Press Enter to start.`, then `guess 1 2 3`                                                                                                                                                 | `Player 1 guesses 1 2 3`, `Player 2 is thinking` behind a spinner, then `🃏 Player 2 shows 3`; then `Player 2 answers …`, `Checking the Final Answer`, `💥 Lost`, and `Winner: player 1`. With `emoji=off`: `◆` and `x`                    |
 | M39 | Open `http://localhost:4173/?mode=shell&animation=fast`, then `play-match --seed 1 --players 3 --position 3`, then `Enter` at `Press Enter to start.`, then `skip`                                                                                                                                                                 | Before `Your response`: `Player 1 guesses 2 4 6` and `· Player 2 skips`; after it: `· You skip`, and `Player 1 guesses 2 4 6` only once                                                                                                    |
+
+## Quality checks
+
+Run `git submodule update --init --recursive` and `npm install` once: they bring the engine, the tools and the git hooks (Husky).
+
+| When         | What runs                                                                         | Fails on                                            |
+| ------------ | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `git commit` | prettier and ESLint on the staged files, the type check, jscpd and the unit tests | Any error, warning, clone or failing test           |
+| `git push`   | `npm run test:e2e`: Playwright, CLI and browser terminal                          | Any failing test                                    |
+| Pull request | GitHub Actions `CI`: the same checks, with coverage                               | Any failure; the result is posted as one PR comment |
+
+- `npm run check` runs the commit checks on the whole repository.
+- `test/unit/evidence.test.ts` fails when a case of the prototype has no client evidence and no reason in `evidence/modules.json`. The human's decisions about the evidence and the presentation are in `evidence/decisions.md`.
+- Fix a finding instead of silencing it. A real false positive gets a one-line `eslint-disable-next-line` with the reason.
+- Never bypass the hooks with `--no-verify`. If a hook cannot run, say why and ask the user.
+- There is no AI review in this repository. The engine has one, against the prototype.
+- Tool versions are pinned, and the same as in the engine's repository. Upgrade them on purpose, in their own commit.
+
+## Git flow
+
+- `main` holds releases. `develop` integrates finished work. Never commit directly to either.
+- Branch from `develop`: `feature/<name>` for new work, `bugfix/<name>` for fixes. A delivery is one branch, `feature/deliveryN`.
+- Push the branch and open a pull request into `develop`. The user merges it, always with a merge commit; never merge it yourself unless the user asks for that pull request.
+- Release, only when the user asks, when the client plays the delivery with success. The prototype releases first, then the engine, and then this repository: a pull request from `develop` into `main`. After it is merged, tag the merge commit `v0.0.N`, the number of the delivery, and create the GitHub release.
