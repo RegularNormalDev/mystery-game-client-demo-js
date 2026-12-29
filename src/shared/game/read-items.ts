@@ -2,7 +2,6 @@
 import { ResponseType } from "mystery-game-engine";
 import type {
   ChosenAction,
-  Item,
   MainActionKind,
   Response,
 } from "mystery-game-engine";
@@ -57,23 +56,4 @@ export function mainMoveReader(
     const move = readItems(line);
     return move === null ? null : { kind, move };
   };
-}
-
-/**
- * The items of a move the engine accepted. It gives every move back as it
- * got it, and the moves of the main actions are lists of items.
- *
- * @example
- * itemsOf(turn.move); // [1, 4]
- *
- * @throws {TypeError} When it is not a list.
- */
-export function itemsOf(move: unknown): readonly Item[] {
-  if (!Array.isArray(move)) {
-    const received = JSON.stringify(move);
-    throw new TypeError(
-      `the move has no items: expected a list, got ${received}`,
-    );
-  }
-  return move;
 }

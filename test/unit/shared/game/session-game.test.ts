@@ -8,6 +8,7 @@ import {
   PlayerStatus,
 } from "mystery-game-engine";
 
+import { winnerOf } from "../../../../src/core/game-facts.ts";
 import { reportWinner } from "../../../../src/shared/game/session-game.ts";
 import { NO_ANIMATION } from "../../../../src/shared/view/animation.ts";
 import { FakeTerminal } from "../../../support/fake-terminal.ts";
@@ -16,17 +17,17 @@ import type { MainActionKind, PlayedTurn } from "mystery-game-engine";
 const LAST_PLAYER =
   "Player 2 is the last player left and wins without answering.";
 
-/** The last view of a 2-player game won by position 2, after these turns. */
+/** The end of a 2-player game won by position 2, after these turns. */
 function wonBy2(playedTurns: readonly PlayedTurn[]) {
   return {
-    player: {
-      finalAnswerSet: [3],
+    finalAnswerSet: [3],
+    winner: winnerOf({
       players: [
         { position: 1, status: PlayerStatus.Eliminated },
         { position: 2, status: PlayerStatus.Winner },
       ],
       playedTurns,
-    },
+    }),
   };
 }
 
@@ -43,9 +44,9 @@ function turn(
   };
 }
 
-async function linesOf(view: Parameters<typeof reportWinner>[0]) {
+async function linesOf(end: Parameters<typeof reportWinner>[0]) {
   const terminal = new FakeTerminal();
-  await reportWinner(view, {
+  await reportWinner(end, {
     terminal,
     animation: NO_ANIMATION,
     debugLog: () => {},

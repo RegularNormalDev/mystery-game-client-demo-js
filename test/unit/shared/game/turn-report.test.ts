@@ -13,15 +13,20 @@ import {
   guessSteps,
   printOpenTurn,
   printReport,
-  skipSteps,
   verdictStep,
 } from "../../../../src/shared/game/turn-report.ts";
 import { FakeTerminal } from "../../../support/fake-terminal.ts";
+import { responsesTo } from "../../../support/guess-turn.ts";
+import type { TurnEvent } from "../../../../src/core/client-core.ts";
 
+const skippedBy3: TurnEvent = { type: "Skipped", position: 3 };
 const report = {
   line: "Player 2 guesses 6 1 2: player 3 skips, player 1 shows an item",
   head: "Player 2 guesses 6 1 2",
-  steps: guessSteps({ skippedBy: [3], shownBy: 1, shownItem: Hidden }, 4),
+  steps: guessSteps(
+    responsesTo({ skippedBy: [3], shownBy: 1, shownItem: Hidden }),
+    4,
+  ),
 };
 
 describe("guessSteps", () => {
@@ -42,7 +47,10 @@ describe("guessSteps", () => {
   });
 
   test("the client's own responses come at once", () => {
-    const steps = guessSteps({ skippedBy: [2], shownBy: 4, shownItem: 7 }, 4);
+    const steps = guessSteps(
+      responsesTo({ skippedBy: [2], shownBy: 4, shownItem: 7 }),
+      4,
+    );
     assert.deepEqual(
       steps.map(({ text, thinking }) => [text, thinking]),
       [
@@ -51,7 +59,7 @@ describe("guessSteps", () => {
       ],
     );
     const skipped = guessSteps(
-      { skippedBy: [4], shownBy: null, shownItem: null },
+      responsesTo({ skippedBy: [4], shownBy: null, shownItem: null }),
       4,
     );
     assert.equal(skipped[0]?.text, "You skip");
@@ -59,7 +67,7 @@ describe("guessSteps", () => {
 
   test("when nobody showed, the list says so", () => {
     const steps = guessSteps(
-      { skippedBy: [3], shownBy: null, shownItem: null },
+      responsesTo({ skippedBy: [3], shownBy: null, shownItem: null }),
       1,
     );
     assert.deepEqual(steps.at(-1), {
@@ -117,9 +125,9 @@ describe("printReport", () => {
   });
 });
 
-describe("skipSteps", () => {
+describe("guessSteps of a guess still open", () => {
   test("each earlier player skips after thinking", () => {
-    assert.deepEqual(skipSteps([2]), [
+    assert.deepEqual(guessSteps([{ type: "Skipped", position: 2 }], 1), [
       {
         marker: "skip",
         text: "Player 2 skips",
@@ -139,7 +147,7 @@ describe("a turn still open", () => {
   const open = {
     line: "Player 2 guesses 6 1 2",
     head: "Player 2 guesses 6 1 2",
-    steps: skipSteps([3]),
+    steps: guessSteps([skippedBy3], 4),
   };
 
   test("prints its head and the skips so far, then a blank line", async () => {

@@ -3,10 +3,8 @@
 // ready-made client response.
 import { runScale } from "mystery-game-engine";
 
-import {
-  guessingResponseGame,
-  sizesToTryOf,
-} from "../shared/game/client-games.ts";
+import { guessingResponseGame } from "../core/client-core.ts";
+import { CLIENT_ID, sizesToTryOf } from "../shared/game/client-games.ts";
 import {
   formatGuessingResponseReport,
   formatGuessingScenarioReport,
@@ -73,7 +71,7 @@ function runGuessingResponseGames(
   const responseFor = clientResponseFor(options.response);
   const clientMoveFor: ClientMoveFor = ({ player }) => responseFor(player);
   return runScale(
-    guessingResponseGame(null),
+    guessingResponseGame(CLIENT_ID, null),
     sizesToTryOf(options),
     clientMoveFor,
     context.seed,

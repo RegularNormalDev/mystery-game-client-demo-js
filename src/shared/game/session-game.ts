@@ -1,17 +1,16 @@
-// Plays one game of the engine for the client: it starts the session, asks
-// for the client's moves and sends them. The bots act inside the engine, so
-// whenever the game is not over, the client must act. The engine judges
-// every move; this file only asks and passes the views on.
+// Plays one game of the core on the terminal: it asks for the client's moves,
+// sends them and prints what is new. The core says what came of each move,
+// and the engine judges it; this file only asks and prints.
 import {
-  FinalAnswerAction,
-  Hidden,
-  PlayerStatus,
+  MoveStatus,
+  endsTurn,
   isInvalid,
-  sendMove,
-  setSizesOf,
-  startGameSession,
-  viewFor,
-} from "mystery-game-engine";
+  lookAtGame,
+  secondsLeft,
+  sendClientMove,
+  startClientGame,
+} from "../../core/client-core.ts";
+import { setSizesOf } from "mystery-game-engine";
 
 import { CLIENT_ID } from "./client-games.ts";
 import { TIME_UP } from "../terminal/key-terminal.ts";
@@ -22,13 +21,13 @@ import {
   printReport,
 } from "./turn-report.ts";
 import type {
-  GameSession,
+  ClientGame,
+  GameFacts,
   GameSettings,
-  PlayedTurn,
-  Player,
-  PlayerView,
-  SessionView,
-} from "mystery-game-engine";
+  GameUpdate,
+  MoveResult,
+  TurnEvent,
+} from "../../core/client-core.ts";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext, Terminal } from "../../program/commands.ts";
@@ -40,16 +39,16 @@ export type GamePlay = {
    * The client's next move, null when input ended, or TIME_UP when the
    * countdown of the timer ran out first.
    */
-  readonly askMove: (view: SessionView, timer?: Timer) => Promise<unknown>;
+  readonly askMove: (facts: GameFacts, timer?: Timer) => Promise<unknown>;
   /** Prints what is new in it. */
-  readonly showView: (view: SessionView) => void | Promise<void>;
+  readonly showUpdate: (update: GameUpdate) => Promise<void>;
   /** Prints, before a prompt, what is known of the turn still open. */
-  readonly showOpen?: (view: SessionView) => Promise<void>;
+  readonly showOpen?: (facts: GameFacts) => Promise<void>;
   /**
    * Prints, before each prompt, what the client should not have to scroll back
    * for.
    */
-  readonly remind?: (view: SessionView) => void;
+  readonly remind?: (facts: GameFacts) => void;
   /** The text for a move the engine refused. */
   readonly invalidKey: string;
 };
@@ -58,23 +57,23 @@ export type GamePlay = {
  * Starts the game, or prints why the engine cannot play it.
  *
  * @example
- * const session = startGame(guessGame(sizes), context);
+ * const game = startGame(guessGame(CLIENT_ID, sizes), context);
  */
 export function startGame(
   settings: GameSettings,
   context: CommandContext,
-): GameSession | null {
+): ClientGame | null {
   const { terminal, seed, debugLog } = context;
-  const session = startGameSession(settings, context.now(), seed);
-  if (isInvalid(session)) {
-    terminal.print(text("play.cannotPlay", { reason: session.reason }));
+  const game = startClientGame(settings, CLIENT_ID, context.now(), seed);
+  if (isInvalid(game)) {
+    terminal.print(text("play.cannotPlay", { reason: game.reason }));
     return null;
   }
   // Only the debug lines show the hidden sets: they are for whoever debugs.
-  const { subsets, remainingItemSet } = session.partition;
+  const { subsets, remainingItemSet } = game.session.partition;
   const sizes = setSizesOf(settings);
   debugLog("play.start", { sizes, subsets, remainingItemSet });
-  return session;
+  return game;
 }
 
 /**
@@ -85,41 +84,41 @@ export function startGame(
  * time left counts down on the prompt, and at 0 the game goes on by itself.
  *
  * @example
- * const view = await playGame(session, context, gamePlay); // null when input ended
+ * const end = await playGame(game, context, gamePlay); // null when input ended
  *
- * @returns The last view, or null when input ended.
+ * @returns The last update, or null when input ended.
  */
 export async function playGame(
-  session: GameSession,
+  game: ClientGame,
   context: CommandContext,
   play: GamePlay,
-): Promise<SessionView | null> {
-  let view = clientView(session, context.now());
-  await play.showView(view);
+): Promise<GameUpdate | null> {
+  let update = lookAtGame(game, context.now());
+  await play.showUpdate(update);
   let changed = true;
-  while (!view.isGameOver) {
-    const move = await askForMove(view, changed, context, play);
+  while (!update.facts.isGameOver) {
+    const move = await askForMove(update.facts, changed, context, play);
     if (move === null) {
       return null;
     }
-    const next = await answerToMove(session, view, move, context, play);
-    changed = next !== view;
-    view = next;
+    const next = await answerToMove(game, move, context, play);
+    changed = next !== null;
+    update = next ?? update;
   }
-  return view;
+  return update;
 }
 
 /** @param changed Whether something happened since the last prompt. */
 async function askForMove(
-  view: SessionView,
+  facts: GameFacts,
   changed: boolean,
   context: CommandContext,
   play: GamePlay,
 ): Promise<unknown> {
   if (changed) {
-    await printPromptBlock(view, context, play);
+    await printPromptBlock(facts, context, play);
   }
-  return play.askMove(view, timeLeft(view, context));
+  return play.askMove(facts, timeLeft(facts, context));
 }
 
 /**
@@ -129,16 +128,16 @@ async function askForMove(
  * prompt comes again at once.
  */
 async function printPromptBlock(
-  view: SessionView,
+  facts: GameFacts,
   { terminal }: CommandContext,
   play: GamePlay,
 ): Promise<void> {
   terminal.print("");
   if (play.remind) {
-    play.remind(view);
+    play.remind(facts);
     terminal.print("");
   }
-  await play.showOpen?.(view);
+  await play.showOpen?.(facts);
 }
 
 /**
@@ -148,7 +147,7 @@ async function printPromptBlock(
  * @returns Undefined without a countdown.
  */
 function timeLeft(
-  { timeEndsAt }: SessionView,
+  { timeEndsAt }: GameFacts,
   { terminal, now, animation }: CommandContext,
 ): Timer | undefined {
   if (timeEndsAt === null) {
@@ -158,71 +157,51 @@ function timeLeft(
     const label = (seconds: number) => text("play.countdown", { seconds });
     return { endsAt: timeEndsAt, now, label };
   }
-  const seconds = Math.max(0, Math.ceil(timeEndsAt - now()));
+  const seconds = secondsLeft(timeEndsAt, now());
   terminal.print(text("play.timeLeft", { seconds }));
   return undefined;
 }
 
 /**
- * One time for the check and the move, so the time cannot end in between.
+ * Sends the move, and prints what is new, or that the time ended before it.
  *
- * @param view The one the move was asked from.
- * @returns The view to go on from.
+ * @returns Null when the engine refused the move, so nothing changed.
  */
 async function answerToMove(
-  session: GameSession,
-  view: SessionView,
+  game: ClientGame,
   move: unknown,
   context: CommandContext,
   play: GamePlay,
-): Promise<SessionView> {
+): Promise<GameUpdate | null> {
   const now = context.now();
   if (move === TIME_UP) {
-    return lateView(session, now, "play.timeOver", context, play);
+    context.terminal.print(text("play.timeOver"));
+    return shown(lookAtGame(game, now), play);
   }
-  if (view.timeEndsAt === null || now < view.timeEndsAt) {
-    return (await sendClientMove(session, move, now, context, play)) ?? view;
-  }
-  return lateView(session, now, "play.timeUp", context, play);
+  const result = sendClientMove(game, move, now);
+  printProblem(result, context.terminal, play);
+  return result.status === MoveStatus.Refused
+    ? null
+    : shown(result.update, play);
 }
 
-/**
- * The time ended before a move was sent: the engine has played the turn.
- *
- * @param key Why no move was sent.
- */
-async function lateView(
-  session: GameSession,
-  now: number,
-  key: string,
-  context: CommandContext,
-  play: GamePlay,
-): Promise<SessionView> {
-  context.terminal.print(text(key));
-  const late = clientView(session, now);
-  await play.showView(late);
-  return late;
+/** Says why the engine refused the move, or why it was not sent. */
+function printProblem(
+  result: MoveResult,
+  terminal: Terminal,
+  { invalidKey }: GamePlay,
+): void {
+  if (result.status === MoveStatus.Refused) {
+    terminal.print(text(invalidKey, { reason: result.reason }));
+  }
+  if (result.status === MoveStatus.TooLate) {
+    terminal.print(text("play.timeUp"));
+  }
 }
 
-/**
- * @returns The new view, or null after printing
- *   why the engine refused the move.
- */
-async function sendClientMove(
-  session: GameSession,
-  move: unknown,
-  now: number,
-  context: CommandContext,
-  play: GamePlay,
-): Promise<SessionView | null> {
-  const { terminal } = context;
-  const answer = sendMove(session, CLIENT_ID, move, now);
-  if (isInvalid(answer)) {
-    terminal.print(text(play.invalidKey, { reason: answer.reason }));
-    return null;
-  }
-  await play.showView(answer);
-  return answer;
+async function shown(update: GameUpdate, play: GamePlay): Promise<GameUpdate> {
+  await play.showUpdate(update);
+  return update;
 }
 
 /**
@@ -257,74 +236,88 @@ export async function askUntilRead<Move>(
 }
 
 type TurnPrinter = {
-  readonly showView: (view: SessionView) => Promise<void>;
-  readonly showOpen: (report: TurnReport | null) => Promise<void>;
+  readonly showUpdate: (update: GameUpdate) => Promise<void>;
+  readonly showOpen: (facts: GameFacts) => Promise<void>;
 };
 
-/** What a printer remembers between two views. */
+/** The events of one turn, from its first one, as what is printed of it. */
+type ReportTurn = (
+  events: readonly TurnEvent[],
+  facts: GameFacts,
+) => TurnReport;
+
+/** What a printer prints with, and what it remembers between two updates. */
 type PrinterState = {
+  readonly context: CommandContext;
+  readonly announce: (facts: GameFacts) => void;
+  readonly reportTurn: ReportTurn;
   announced: boolean;
-  /** How many turns. */
-  printed: number;
+  /** The events of the turn still open. */
+  openTurn: readonly TurnEvent[];
   onScreen: OnScreen;
 };
 
 /**
- * Prints each turn once, as a paragraph of its own, as a view holds every
- * finished turn again. The first view is announced before any turn. With
- * animation, showOpen reveals a turn still open before the client's prompt;
- * when it ends, only the rest of it is printed.
+ * Prints each turn once it ends, as a paragraph of its own. The first update
+ * is announced before any turn. With animation, showOpen reveals a turn still
+ * open before the client's prompt; when it ends, only the rest of it is
+ * printed.
  *
  * @example
  * const printer = newTurnPrinter(context, announce, reportTurn);
- * await printer.showView(view);
+ * await printer.showUpdate(update);
  */
 export function newTurnPrinter(
   context: CommandContext,
-  announce: (view: SessionView) => void | Promise<void>,
-  reportTurn: (turn: PlayedTurn, view: SessionView) => TurnReport,
+  announce: (facts: GameFacts) => void,
+  reportTurn: ReportTurn,
 ): TurnPrinter {
-  const state = printerState();
-  const showView = async (view: SessionView) => {
-    if (!state.announced) {
-      await announce(view);
-      state.announced = true;
-    }
-    const turns = view.player.playedTurns.slice(state.printed);
-    const reports = turns.map((turn) => reportTurn(turn, view));
-    await printTurns(reports, context, state);
+  const state: PrinterState = {
+    context,
+    announce,
+    reportTurn,
+    announced: false,
+    openTurn: [],
+    onScreen: NOTHING_ON_SCREEN,
   };
-  return { showView, showOpen: (report) => showOpen(report, context, state) };
+  return {
+    showUpdate: (update) => printNewEvents(update, state),
+    showOpen: (facts) => revealOpenTurn(facts, state),
+  };
 }
 
-/** Before the first view. */
-function printerState(): PrinterState {
-  return { announced: false, printed: 0, onScreen: NOTHING_ON_SCREEN };
-}
-
-async function printTurns(
-  reports: readonly TurnReport[],
-  context: CommandContext,
+/** An event that ends its turn prints it; until then, the turn is kept. */
+async function printNewEvents(
+  { facts, newEvents }: GameUpdate,
   state: PrinterState,
 ): Promise<void> {
-  state.printed += reports.length;
-  for (const report of reports) {
-    await printReport(report, context, state.onScreen);
-    state.onScreen = NOTHING_ON_SCREEN;
+  if (!state.announced) {
+    state.announce(facts);
+    state.announced = true;
+  }
+  for (const event of newEvents) {
+    state.openTurn = [...state.openTurn, event];
+    if (endsTurn(event)) {
+      const report = state.reportTurn(state.openTurn, facts);
+      await printReport(report, state.context, state.onScreen);
+      state.openTurn = [];
+      state.onScreen = NOTHING_ON_SCREEN;
+    }
   }
 }
 
 /**
- * With animation, the part of a turn still open that is new; remembered, so
- * the finished turn leaves it out.
+ * Where turns are listed, the part of a turn still open that is new;
+ * remembered, so the finished turn leaves it out.
  */
-async function showOpen(
-  report: TurnReport | null,
-  context: CommandContext,
+async function revealOpenTurn(
+  facts: GameFacts,
   state: PrinterState,
 ): Promise<void> {
-  if (report !== null && context.animation.lists) {
-    state.onScreen = await printOpenTurn(report, context, state.onScreen);
+  const { context, openTurn, onScreen } = state;
+  if (context.animation.lists && openTurn.length > 0) {
+    const report = state.reportTurn(openTurn, facts);
+    state.onScreen = await printOpenTurn(report, context, onScreen);
   }
 }
 
@@ -338,32 +331,20 @@ export function outOfTimeLine(position: number): string {
   return text("play.outOfTime", { position });
 }
 
-/** What reportWinner reads of the last view: the game is over, with a winner. */
-type EndedView = {
-  readonly player: Pick<
-    PlayerView,
-    "finalAnswerSet" | "players" | "playedTurns"
-  >;
-};
-
 /**
  * The end of a game that somebody won: the Final Answer Set, which every
  * player sees then, and the winner. A winner who never gave a Final Answer
  * is the last player left.
  *
  * @example
- * await reportWinner(lastView, context); // "Final Answer Set: 2 7 9", "Winner: player 3"
+ * await reportWinner(end.facts, context); // "Final Answer Set: 2 7 9", "Winner: player 3"
  */
 export async function reportWinner(
-  { player }: EndedView,
+  facts: Pick<GameFacts, "finalAnswerSet" | "winner">,
   context: Pick<CommandContext, "terminal" | "animation" | "debugLog">,
 ): Promise<void> {
-  const position = winnerPosition(player.players);
-  const answered = player.playedTurns.some(
-    ({ action }) =>
-      action?.kind === FinalAnswerAction && action.actorPosition === position,
-  );
-  const items = formatItems(revealed(player.finalAnswerSet));
+  const { position, answered } = revealed(facts.winner);
+  const items = formatItems(revealed(facts.finalAnswerSet));
   await printParagraph(
     [
       ...(answered ? [] : [text("finalAnswer.lastPlayer", { position })]),
@@ -379,10 +360,10 @@ export async function reportWinner(
  * The items of the game, to remind them before a prompt.
  *
  * @example
- * printGlobalItemSet(view.player, terminal); // "Global Item Set: 1 2 3"
+ * printGlobalItemSet(facts, terminal); // "Global Item Set: 1 2 3"
  */
 export function printGlobalItemSet(
-  { globalItemSet }: Pick<PlayerView, "globalItemSet">,
+  { globalItemSet }: Pick<GameFacts, "globalItemSet">,
   terminal: Terminal,
 ): void {
   terminal.print(
@@ -390,35 +371,17 @@ export function printGlobalItemSet(
   );
 }
 
-/** The client plays every game it starts, so it always has a view. */
-function clientView(session: GameSession, now: number): SessionView {
-  const view = viewFor(session, CLIENT_ID, now);
-  if (isInvalid(view)) {
-    throw new Error(`the client has no view: ${view.reason}`);
-  }
-  return view;
-}
-
-function winnerPosition(players: readonly Player[]): number {
-  const winner = players.find(({ status }) => status === PlayerStatus.Winner);
-  if (winner === undefined) {
-    const received = JSON.stringify(players);
-    throw new Error(`nobody won: expected a winner, got ${received}`);
-  }
-  return winner.position;
-}
-
 /**
- * What the engine shows only at the end of a game.
+ * What the core knows only at the end of a game.
  *
  * @example
- * revealed(lastView.partition).remainingItemSet; // [2, 6]
+ * revealed(end.facts.partition).remainingItemSet; // [2, 6]
  *
- * @throws {Error} When it is still hidden: the game is not over.
+ * @throws {Error} When it is not known yet: the game is not over.
  */
-export function revealed<Shown>(shown: Shown | typeof Hidden): Shown {
-  if (shown === Hidden) {
-    throw new Error("it is still hidden: expected the last view of a game");
+export function revealed<Shown>(known: Shown | null): Shown {
+  if (known === null) {
+    throw new Error("it is not known yet: expected the end of a game");
   }
-  return shown;
+  return known;
 }
