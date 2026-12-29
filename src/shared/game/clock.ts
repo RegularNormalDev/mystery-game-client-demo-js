@@ -1,5 +1,5 @@
 // The real time, for the time limits of a game. The engine never reads a
-// clock: the client passes it the time (engine/engine/CLAUDE.md).
+// clock: the client passes it the time (engine/src/CLAUDE.md).
 
 /**
  * @example
