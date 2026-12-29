@@ -1,0 +1,12 @@
+{
+  "path": ["src", "bin", "web", "test"],
+  "format": ["typescript"],
+  "ignore": ["**/node_modules/**"],
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 0,
+  "reporters": ["console", "json"],
+  "exitCode": 1,
+  "gitignore": true,
+  "output": "results"
+}

@@ -64,7 +64,25 @@ test.describe("match: views", () => {
     expect(guessed).toContain(`: player 2 skips, player 3 shows ${shown}`);
   });
 
-  test("V3 V4 V5 a Final Answer, seen by every player", async () => {
+  test("V3 an incorrect Final Answer of another player, while the match goes on", async () => {
+    // Seed 7: player 1 answers wrong first, and then you must act. Player 1
+    // itself never acts again, so only the engine tests show its own view.
+    const [eliminated, lost] = await playGames([
+      {
+        args: ["play-final-answer", "--seed", "7", ...P, "--position", "2"],
+      },
+      { args: match("7", "3") },
+    ]);
+    expect(eliminated).toMatch(/^Player 1 answers 3 9: Eliminated$/m);
+    expect(eliminated).toContain("Your final answer");
+    expect(lost).toMatch(/^Player 1 answers 8 4: Lost$/m);
+    expect(lost).toContain("Player 2 guesses 4 8. You have to respond.");
+    for (const stdout of [eliminated, lost]) {
+      expect(stdout).not.toContain("Final Answer Set: ");
+    }
+  });
+
+  test("V4 V5 a Final Answer, seen by every player", async () => {
     const { finalAnswerSet, held } = await dealOf(match("7", "1"));
     const [lost, won] = await playGames([
       { args: match("7", "1"), input: `answer ${itemAt(held, 1).join(" ")}\n` },

@@ -159,7 +159,7 @@ function commandContext(
 
 /**
  * Runs the program as started: the arrow-key menu for a user at a terminal,
- * the typed shell on a pipe, or one command. See client/CLAUDE.md, "Entry".
+ * the typed shell on a pipe, or one command. See CLAUDE.md, "Entry".
  *
  * @example
  * process.exitCode = await runProgram(process.argv.slice(2), { input: process.stdin, output: process.stdout, writeError });

@@ -1,0 +1,6 @@
+# Orca runs this in every new worktree, which starts without the engine and
+# without packages. The engine brings the prototype.
+scripts:
+  setup: |
+    git submodule update --init --recursive &&
+    npm ci

@@ -1,0 +1,4 @@
+[submodule "engine"]
+	path = engine
+	url = https://github.com/RegularNormalDev/mystery-game-engine-js.git
+	branch = develop
