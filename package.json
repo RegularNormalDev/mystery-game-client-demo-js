@@ -2,6 +2,7 @@
   "name": "mystery-game-client",
   "version": "0.0.1",
   "private": true,
+  "description": "A command line client of mystery-game-engine, the demo of how a client uses it.",
   "type": "module",
   "bin": {
     "mystery": "./bin/mystery.ts"
@@ -10,21 +11,46 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "prepare": "husky",
     "start": "node bin/mystery.ts",
     "web": "node web/server.ts",
+    "lint": "eslint --max-warnings 0 .",
+    "duplicates": "jscpd",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "node --test \"test/unit/**/*.test.ts\"",
+    "test:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/client.xml --test-reporter=lcov --test-reporter-destination=results/client.lcov \"test/unit/**/*.test.ts\"",
     "test:e2e": "playwright test",
-    "format": "prettier --write package.json bin src web test playwright.config.ts",
-    "format:check": "prettier --check package.json bin src web test playwright.config.ts",
-    "test:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/client.xml --test-reporter=lcov --test-reporter-destination=results/client.lcov \"test/unit/**/*.test.ts\""
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run duplicates && npm test"
+  },
+  "lint-staged": {
+    "*.{js,ts}": [
+      "prettier --write",
+      "eslint --max-warnings 0"
+    ],
+    "*.{json,md,html,yml}": "prettier --write"
   },
   "dependencies": {
     "@xterm/xterm": "6.0.0",
-    "mystery-game-engine": "file:../engine",
+    "mystery-game-engine": "file:./engine/engine",
     "ws": "8.23.2"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",
-    "prettier": "3.10.2"
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-jsdoc": "65.8.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "jscpd": "5.4.3",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0"
   }
 }

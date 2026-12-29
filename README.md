@@ -1,13 +1,15 @@
-# mystery-game-client
+# mystery-game-client-demo-js
 
-A command line client and browser terminal to play and test [`mystery-game-engine`](../engine/README.md). It reads what you type, asks the engine and prints the answer. It holds no game rules: sizes, moves, outcomes and winners all come from the engine.
+A command line client and browser terminal to play and test [`mystery-game-engine`](https://github.com/RegularNormalDev/mystery-game-js/blob/develop/engine/README.md). It reads what you type, asks the engine and prints the answer. It holds no game rules: sizes, moves, outcomes and winners all come from the engine.
 
 ## Run it
 
 Node 22.18 or later.
 
 ```sh
-npm install                # also links ../engine
+git clone --recurse-submodules https://github.com/RegularNormalDev/mystery-game-client-demo-js.git
+cd mystery-game-client-demo-js
+npm install                # also links the engine, in engine/engine
 npm start                  # arrow-key menu
 node bin/mystery.ts shell  # typed commands
 node bin/mystery.ts help

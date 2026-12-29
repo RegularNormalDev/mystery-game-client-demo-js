@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+.env
+.DS_Store
+Thumbs.db
+test-results/
+playwright-report/
+report/
+results/
+
+# Personal Claude Code settings
+.claude/settings.local.json

@@ -1,6 +1,6 @@
 // Paces the output of a game, so a user can follow it: a pause before
 // each paragraph of turns, and lines typed out. Its speed is a setting of the
-// home menu; it is off on pipes and in most tests. See client/CLAUDE.md, "Entry".
+// home menu; it is off on pipes and in most tests. See CLAUDE.md, "Entry".
 import { EMOJI_MARKERS, PLAIN_MARKERS, SPINNER_FRAMES } from "./markers.ts";
 import { text } from "./texts.ts";
 import type { Terminal } from "../../program/commands.ts";
