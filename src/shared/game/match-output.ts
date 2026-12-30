@@ -7,18 +7,15 @@ import type {
   PlayerView,
   SessionView,
 } from "mystery-game-engine";
-import { guessOutcomeOf } from "../shared/game/guess-game.ts";
-import { itemsOf } from "../shared/game/read-items.ts";
-import type { RevealStep } from "../shared/view/animation.ts";
-import { formatItems } from "../shared/view/formatting.ts";
-import { outOfTimeLine } from "../shared/game/session-game.ts";
-import {
-  guessSteps,
-  skipSteps,
-  verdictStep,
-} from "../shared/game/turn-report.ts";
-import { text } from "../shared/view/texts.ts";
-import type { TurnReport } from "../shared/game/turn-report.ts";
+import { guessOutcomeOf } from "./guess-game.ts";
+import { itemsOf } from "./read-items.ts";
+import type { RevealStep } from "../view/animation.ts";
+import { formatItems } from "../view/formatting.ts";
+import { outOfTimeLine } from "./session-game.ts";
+import type { ShownRow } from "../menu/game-box.ts";
+import { guessSteps, skipSteps, verdictStep } from "./turn-report.ts";
+import { text } from "../view/texts.ts";
+import type { TurnReport } from "./turn-report.ts";
 
 /**
  * One finished turn, as the player who looks at it may know it.
@@ -143,4 +140,39 @@ export function shownToYou({ player }: GuessesView): readonly string[] {
       text("match.shownBy", { item: shownItem, position: shownBy }),
     );
   return [...new Set(lines)];
+}
+
+/**
+ * What shownToYou says, by player: who showed which items, in the order of
+ * the positions.
+ *
+ * @example
+ * shownByPlayer(view); // [{ position: 2, items: [4, 7] }, { position: 3, items: [1] }]
+ */
+export function shownByPlayer({ player }: GuessesView): readonly ShownRow[] {
+  const byPosition = new Map<number, number[]>();
+  for (const turn of ownGuesses(player)) {
+    const { shownBy, shownItem } = guessOutcomeOf(turn);
+    if (shownBy !== null && typeof shownItem === "number") {
+      const items = byPosition.get(shownBy) ?? [];
+      byPosition.set(
+        shownBy,
+        items.includes(shownItem) ? items : [...items, shownItem],
+      );
+    }
+  }
+  return [...byPosition]
+    .map(([position, items]) => ({ position, items }))
+    .sort((a, b) => a.position - b.position);
+}
+
+/** The turns where the client guessed. */
+function ownGuesses({
+  position,
+  playedTurns,
+}: GuessesView["player"]): readonly PlayedTurn[] {
+  return playedTurns.filter(
+    ({ action }) =>
+      action?.kind === GuessAction && action.actorPosition === position,
+  );
 }

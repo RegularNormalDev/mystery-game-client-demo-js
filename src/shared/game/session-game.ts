@@ -29,6 +29,7 @@ import type {
   PlayerView,
   SessionView,
 } from "mystery-game-engine";
+import { printError, printWarning } from "../view/colors.ts";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext, Terminal } from "../../program/commands.ts";
@@ -64,10 +65,10 @@ export function startGame(
   settings: GameSettings,
   context: CommandContext,
 ): GameSession | null {
-  const { terminal, seed, debugLog } = context;
+  const { seed, debugLog } = context;
   const session = startGameSession(settings, context.now(), seed);
   if (isInvalid(session)) {
-    terminal.print(text("play.cannotPlay", { reason: session.reason }));
+    printError(context, text("play.cannotPlay", { reason: session.reason }));
     return null;
   }
   // Only the debug lines show the hidden sets: they are for whoever debugs.
@@ -198,7 +199,7 @@ async function lateView(
   context: CommandContext,
   play: GamePlay,
 ): Promise<SessionView> {
-  context.terminal.print(text(key));
+  printWarning(context, text(key));
   const late = clientView(session, now);
   await play.showView(late);
   return late;
@@ -215,10 +216,9 @@ async function sendClientMove(
   context: CommandContext,
   play: GamePlay,
 ): Promise<SessionView | null> {
-  const { terminal } = context;
   const answer = sendMove(session, CLIENT_ID, move, now);
   if (isInvalid(answer)) {
-    terminal.print(text(play.invalidKey, { reason: answer.reason }));
+    printError(context, text(play.invalidKey, { reason: answer.reason }));
     return null;
   }
   await play.showView(answer);
@@ -229,22 +229,25 @@ async function sendClientMove(
  * Asks until the line reads as a move, or input ends.
  *
  * @example
- * await askUntilRead(terminal, "guess.prompt", "play.notNumbers", readItems);
+ * await askUntilRead(context, "Your guess: ", "Enter numbers.", readItems);
  *
- * @param hintKey Printed when the line does not read as a move.
+ * @param context Where it asks and prints, and how an error is painted.
+ * @param prompt What it asks.
+ * @param hint Printed, as an error, when the line does not read as a move.
  * @param timer The countdown, which goes on across the asks.
  * @returns Null when input ended; TIME_UP when
  *   the countdown ran out.
  */
 export async function askUntilRead<Move>(
-  terminal: Terminal,
-  promptKey: string,
-  hintKey: string,
+  context: Pick<CommandContext, "terminal" | "animation">,
+  prompt: string,
+  hint: string,
   read: (line: string) => Move | null,
   timer?: Timer,
 ): Promise<Move | null | typeof TIME_UP> {
+  const { terminal, animation } = context;
   for (;;) {
-    const line = await terminal.ask(text(promptKey), timer);
+    const line = await terminal.ask(prompt, timer);
     if (line === null || line === TIME_UP) {
       return line;
     }
@@ -252,7 +255,7 @@ export async function askUntilRead<Move>(
     if (move !== null) {
       return move;
     }
-    terminal.print(text(hintKey));
+    terminal.print(animation.colors.error(hint));
   }
 }
 

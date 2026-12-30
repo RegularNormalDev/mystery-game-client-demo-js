@@ -1,5 +1,9 @@
 // Reads the items and responses a user types.
-import { ResponseType } from "mystery-game-engine";
+import {
+  FinalAnswerAction,
+  GuessAction,
+  ResponseType,
+} from "mystery-game-engine";
 import type {
   ChosenAction,
   Item,
@@ -56,6 +60,34 @@ export function mainMoveReader(
   return (line) => {
     const move = readItems(line);
     return move === null ? null : { kind, move };
+  };
+}
+
+/** The word that names each main action when it is typed. */
+const ACTION_WORDS = new Map<MainActionKind, string>([
+  [GuessAction, "guess"],
+  [FinalAnswerAction, "answer"],
+]);
+
+/**
+ * Reads a main action as it is typed in the complete game: its word, then
+ * its items. Only the one action is read, so a practice refuses the other.
+ *
+ * @example
+ * actionReader(GuessAction)("guess 1 2"); // { kind: GuessAction, move: [1, 2] }
+ * actionReader(GuessAction)("answer 1 2"); // null
+ *
+ * @returns Its result is null when the word is not the action's, or an item is not a whole number.
+ */
+export function actionReader(
+  kind: MainActionKind,
+): (line: string) => ChosenAction | null {
+  const word = ACTION_WORDS.get(kind);
+  return (line) => {
+    const [first = "", ...rest] = splitLine(line);
+    return first.toLowerCase() === word
+      ? mainMoveReader(kind)(rest.join(" "))
+      : null;
   };
 }
 

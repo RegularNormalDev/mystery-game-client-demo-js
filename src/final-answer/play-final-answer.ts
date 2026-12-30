@@ -3,26 +3,29 @@
 // somebody wins. The engine decides every outcome; this file only asks and
 // reports.
 import { FinalAnswerAction, PlayerStatus } from "mystery-game-engine";
-import type { PlayedTurn, SessionView } from "mystery-game-engine";
+import type {
+  GameSettings,
+  PlayedTurn,
+  SessionView,
+  SetSizes,
+} from "mystery-game-engine";
 
 import { finalAnswerGameOf } from "../shared/game/client-games.ts";
 import { formatItems } from "../shared/view/formatting.ts";
-import { itemsOf, mainMoveReader } from "../shared/game/read-items.ts";
+import { actionReader, itemsOf } from "../shared/game/read-items.ts";
+import { playGuided } from "../shared/game/guided-play.ts";
+import type { GuidedGame } from "../shared/game/guided-play.ts";
+import { exampleItems, welcomeMystery } from "../shared/game/introduction.ts";
 import {
   askUntilRead,
-  newTurnPrinter,
   outOfTimeLine,
-  playGame,
-  printGlobalItemSet,
   reportWinner,
-  startGame,
 } from "../shared/game/session-game.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { verdictStep } from "../shared/game/turn-report.ts";
 import { text } from "../shared/view/texts.ts";
-import type { CommandContext, Terminal } from "../program/commands.ts";
+import type { CommandContext } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
-import type { GamePlay } from "../shared/game/session-game.ts";
 import type { TurnReport } from "../shared/game/turn-report.ts";
 import type { Timer } from "../shared/terminal/key-terminal.ts";
 
@@ -34,53 +37,53 @@ import type { Timer } from "../shared/terminal/key-terminal.ts";
 export async function playFinalAnswerMatch(
   options: CommandOptions,
   context: CommandContext,
-): Promise<void> {
-  const { terminal } = context;
+): Promise<boolean> {
   const allowance = context.animation.allowance(options.players);
-  const session = startGame(finalAnswerGameOf(options, allowance), context);
-  if (session === null) {
-    return;
-  }
-  const end = await playGame(session, context, finalAnswerPlay(context));
-  if (end === null) {
-    terminal.print(text("finalAnswer.noAnswer"));
-    return;
-  }
-  await reportWinner(end, context);
+  const settings = finalAnswerGameOf(options, allowance);
+  return playGuided(finalAnswerOf(settings, context), context);
 }
 
-function finalAnswerPlay(context: CommandContext): GamePlay {
-  const { terminal } = context;
+function finalAnswerOf(
+  settings: GameSettings,
+  context: CommandContext,
+): GuidedGame {
   return {
-    askMove: (_view, timer) => askForAnswer(terminal, timer),
-    showView: newTurnPrinter(
-      context,
-      (view) => announceGame(view, terminal),
-      reportAnswer,
-    ).showView,
-    remind: ({ player }) => printGlobalItemSet(player, terminal),
-    invalidKey: "finalAnswer.invalid",
+    settings,
+    welcome: welcomeLines,
+    guidance: {
+      askMove: (_view, timer) => askForAnswer(context, timer),
+      invalidKey: "finalAnswer.invalid",
+      remindShown: false,
+      reportTurn: reportAnswer,
+    },
+    stoppedKey: "finalAnswer.noAnswer",
+    finish: reportWinner,
   };
 }
 
-/** Null when input ended, TIME_UP when the countdown ran out. */
-function askForAnswer(terminal: Terminal, timer?: Timer): Promise<unknown> {
-  return askUntilRead(
-    terminal,
-    "finalAnswer.prompt",
-    "play.notNumbers",
-    mainMoveReader(FinalAnswerAction),
-    timer,
-  );
+/** The mystery, and how to give the Final Answer. */
+function welcomeLines(sizes: SetSizes): readonly string[] {
+  const size = sizes.finalAnswerSetSize;
+  return [
+    welcomeMystery(sizes),
+    ...text("finalAnswer.welcome", {
+      size,
+      example: exampleItems(size),
+    }).split("\n"),
+  ];
 }
 
-function announceGame({ player }: SessionView, terminal: Terminal): void {
-  terminal.print(
-    text("finalAnswer.pick", {
-      size: player.finalAnswerSetSize,
-      position: player.position,
-      players: player.players.length,
-    }),
+/** Null when input ended, TIME_UP when the countdown ran out. */
+function askForAnswer(
+  context: CommandContext,
+  timer?: Timer,
+): Promise<unknown> {
+  return askUntilRead(
+    context,
+    text("finalAnswer.prompt"),
+    text("finalAnswer.notAnAnswer"),
+    actionReader(FinalAnswerAction),
+    timer,
   );
 }
 

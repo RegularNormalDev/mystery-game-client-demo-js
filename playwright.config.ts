@@ -58,6 +58,7 @@ export default defineConfig({
       PORT: String(WEB_PORT),
       MYSTERY_ANIMATION: "off",
       MYSTERY_EMOJI: "off",
+      MYSTERY_COLOR: "off",
     },
     reuseExistingServer: !process.env.CI,
   },

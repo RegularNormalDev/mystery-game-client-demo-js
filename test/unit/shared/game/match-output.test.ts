@@ -3,7 +3,11 @@ import { describe, test } from "node:test";
 
 import { GuessAction, Hidden } from "mystery-game-engine";
 
-import { formatTurn, shownToYou } from "../../../src/match/match-output.ts";
+import {
+  formatTurn,
+  shownByPlayer,
+  shownToYou,
+} from "../../../../src/shared/game/match-output.ts";
 import type { GuessOutcome, PlayedTurn } from "mystery-game-engine";
 
 const turn = (outcome: unknown): PlayedTurn => ({
@@ -87,5 +91,21 @@ describe("what was shown to the client", () => {
       outcome: "OutOfTime",
     };
     assert.deepEqual(shownToYou(view([guessBy(3, 2, Hidden), lost])), []);
+  });
+
+  test("by player: each item once, in the order of the positions", () => {
+    const turns = [
+      guessBy(2, 4, 7),
+      guessBy(2, 3, 1),
+      guessBy(2, 4, 5),
+      guessBy(2, 4, 7),
+      guessBy(2, null, null),
+      guessBy(3, 1, 9),
+    ];
+    assert.deepEqual(shownByPlayer(view(turns)), [
+      { position: 3, items: [1] },
+      { position: 4, items: [7, 5] },
+    ]);
+    assert.deepEqual(shownByPlayer(view([])), []);
   });
 });

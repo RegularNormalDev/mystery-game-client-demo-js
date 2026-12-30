@@ -15,8 +15,8 @@ async function pressKeys(
   }
 }
 
-/** Types a play-match command, then presses Enter after its welcome. */
-async function startMatch(page: Page, command: string): Promise<void> {
+/** Types a play command, then presses Enter after its welcome. */
+async function startGame(page: Page, command: string): Promise<void> {
   await typeLine(page, command);
   await expectTranscript(page, "Press Enter to start.");
   await page.keyboard.press("Enter");
@@ -51,28 +51,28 @@ test.describe("typed shell", () => {
   test("a guessing response round ends with what was shown", async ({
     page,
   }) => {
-    await typeLine(page, "play-guessing-response --seed 14");
+    await startGame(page, "play-guessing-response --seed 14");
     await expectTranscript(page, "Your response");
     await typeLine(page, "2");
     await expectTranscript(page, "Shown: 2 by player 2");
   });
 
   test("a guess ends with what was shown", async ({ page }) => {
-    await typeLine(page, "play-guess --seed 4");
-    await expectTranscript(page, "Your guess");
-    await typeLine(page, "1 2 3");
+    await startGame(page, "play-guess --seed 4");
+    await expectTranscript(page, "Your turn (guess <items>)");
+    await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, /Shown: /);
   });
 
   test("a match is played turn by turn", async ({ page }) => {
-    await startMatch(page, "play-match --seed 4 --players 2");
+    await startGame(page, "play-match --seed 4 --players 2");
     await expectTranscript(page, "Your turn");
     await typeLine(page, "answer 1 2 3");
     await expectTranscript(page, /Winner: player \d/);
   });
 
   test("a move typed after the time limit is not sent", async ({ page }) => {
-    await startMatch(page, "play-match --seed 7 --position 1 --turn-time 1");
+    await startGame(page, "play-match --seed 7 --position 1 --turn-time 1");
     await expectTranscript(page, "You have 1 seconds.");
     // The time limit is 1 second, counted by the CLI: type only after it.
     const askedAt = Date.now();
@@ -88,9 +88,9 @@ test.describe("typed shell", () => {
   });
 
   test("a played match ends with one winner", async ({ page }) => {
-    await typeLine(page, "play-final-answer --seed 7");
-    await expectTranscript(page, "Your final answer");
-    await typeLine(page, "4 5 6");
+    await startGame(page, "play-final-answer --seed 7");
+    await expectTranscript(page, "Your turn (answer <items>)");
+    await typeLine(page, "answer 4 5 6");
     await expectTranscript(page, /Winner: player \d/);
     await expect(page.locator(".xterm-rows")).toContainText("Winner: player");
   });
@@ -105,7 +105,7 @@ test.describe("animation", () => {
   }) => {
     await openTerminal(page, { animation: "fast" });
     const match = "play-match --seed 7 --players 2 --position 1 --turn-time 2";
-    await startMatch(page, match);
+    await startGame(page, match);
     // 2 s, and 4 s the animation may take at Fast with 2 players.
     await expectTranscript(page, /\[[56]s\] Your turn/);
     await expectTranscript(page, /\[[12]s\] Your turn/, { timeout: 10_000 });
@@ -120,7 +120,7 @@ test.describe("animation", () => {
     page,
   }) => {
     await openTerminal(page, { animation: "fast", emoji: true });
-    await startMatch(page, MATCH);
+    await startGame(page, MATCH);
     await expectTranscript(page, "Your turn");
     await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, "Player 2 is thinking");
@@ -135,7 +135,7 @@ test.describe("animation", () => {
   }) => {
     await openTerminal(page, { animation: "fast", emoji: false });
     // Player 1 guesses 2 4 6 and player 2 skips; then you, at 3, respond.
-    await startMatch(page, "play-match --seed 1 --players 3 --position 3");
+    await startGame(page, "play-match --seed 1 --players 3 --position 3");
     await expectTranscript(page, "Your response");
     const transcript = await shownText(page);
     const prompt = transcript.lastIndexOf("Your response");
@@ -150,7 +150,7 @@ test.describe("animation", () => {
     page,
   }) => {
     await openTerminal(page, { animation: "off", emoji: true });
-    await startMatch(page, MATCH);
+    await startGame(page, MATCH);
     await expectTranscript(page, "Your turn");
     await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, "Player 1 guesses 1 2 3");
@@ -163,7 +163,7 @@ test.describe("animation", () => {
 
   test("with emoji off, the reveal uses plain markers", async ({ page }) => {
     await openTerminal(page, { animation: "fast", emoji: false });
-    await startMatch(page, MATCH);
+    await startGame(page, MATCH);
     await expectTranscript(page, "Your turn");
     await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, "◆ Player 2 shows 3");
@@ -223,11 +223,17 @@ test.describe("menu", () => {
     await expectTranscript(page, /Response time +turbo · 15 seconds/);
   });
 
-  test("How to play explains the game, and each action as it is chosen", async ({
+  test("How to play explains the game, Settings first, and each action as it is chosen", async ({
     page,
   }) => {
     await pressKeys(page, "ArrowDown", "Enter");
     await expectTranscript(page, "Practice one action at a time here");
+    await expectTranscript(page, /│ Global Item Set +10 +│/);
+    await expectTranscript(
+      page,
+      "Sizes, your seat and the seed, shared by the three practices below.",
+    );
+    await pressKeys(page, "ArrowDown");
     await expectTranscript(
       page,
       "Name the hidden Final Answer Set: right wins, wrong eliminates you.",
@@ -238,70 +244,90 @@ test.describe("menu", () => {
       "Ask about some items: the other players show one they hold, or skip.",
     );
     await pressKeys(page, "Enter");
-    await expectTranscript(page, "Make one guess");
-    await expectTranscript(page, "Back to How to play");
+    await expectTranscript(page, "Practice the guess");
+    await expectTranscript(page, "Press Enter to start.");
   });
 
-  test("How to play, Final Answer, Play plays a final answer match", async ({
+  test("How to play, Final Answer plays a final answer match", async ({
     page,
   }) => {
     await pressKeys(page, "ArrowDown", "Enter", "Enter");
-    await expectTranscript(page, "Play final answer");
-    // Settings > Position 1: on a drawn seat the bots may finish first.
-    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "ArrowDown");
-    await pressKeys(page, "ArrowDown");
+    // Settings > Position (four rows down) 1: on a drawn seat the bots may
+    // finish first.
+    await pressKeys(page, ...Array(4).fill("ArrowDown"));
     await page.keyboard.type("1");
-    await pressKeys(page, "Escape", "Enter");
-    await expectTranscript(page, "Your final answer");
-    await typeLine(page, "4 5 6");
+    await pressKeys(page, "Escape", "ArrowDown", "Enter");
+    await expectTranscript(page, "Practice the Final Answer");
+    await expectTranscript(page, "Press Enter to start.");
+    await pressKeys(page, "Enter");
+    await expectTranscript(page, "Your turn (answer <items>)");
+    await typeLine(page, "answer 4 5 6");
     await expectTranscript(page, /Winner: player \d/);
     await expectTranscript(page, "Repeat: mystery play-final-answer");
   });
 
-  test("the arrows change a setting of the guessing response flow", async ({
+  test("the arrows change a setting that the three practices share", async ({
     page,
   }) => {
     const transcript = page.locator("#transcript");
-    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "ArrowDown");
-    await pressKeys(page, "Enter", "ArrowDown", "Enter");
-    await expect(transcript).toContainText("Play guessing response: settings");
+    await pressKeys(page, "ArrowDown", "Enter", "Enter");
+    await expect(transcript).toContainText("How to play: settings");
     await pressKeys(page, "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight");
     await expect(transcript).toContainText("> Player Set  < 2 >");
     await pressKeys(page, "Escape");
-    await expect(transcript).toContainText("Player Set 2");
+    await expect(transcript).toContainText(/│ Player Set +2 +│/);
   });
 
   test("an invalid size shows the engine's reason", async ({ page }) => {
     const transcript = page.locator("#transcript");
-    await pressKeys(page, "ArrowDown", "Enter", "Enter", "ArrowDown", "Enter");
-    await pressKeys(page, "ArrowDown", "ArrowDown");
+    await pressKeys(page, "ArrowDown", "Enter", "Enter", "ArrowDown");
     await page.keyboard.type("1");
-    await pressKeys(page, "Escape", "Enter");
+    await pressKeys(page, "Escape", "ArrowDown", "Enter");
     await expect(transcript).toContainText(
       "Cannot play: at least 2 players are needed",
     );
   });
 
+  test("Guessing Response refuses position 1", async ({ page }) => {
+    const transcript = page.locator("#transcript");
+    await pressKeys(page, "ArrowDown", "Enter", "Enter");
+    await pressKeys(page, ...Array(4).fill("ArrowDown"));
+    await page.keyboard.type("1");
+    await pressKeys(page, "Escape", "ArrowDown", "ArrowDown", "ArrowDown");
+    await pressKeys(page, "Enter");
+    await expect(transcript).toContainText(
+      "Cannot play: player 1 guesses in this practice, so your position is 2 or more",
+    );
+  });
+
   test("the Guess practice plays a guess", async ({ page }) => {
-    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "Enter", "Enter");
-    await expectTranscript(page, "Your guess");
-    await typeLine(page, "1 2 3");
+    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "ArrowDown");
+    await pressKeys(page, "Enter");
+    await expectTranscript(page, "Press Enter to start.");
+    await pressKeys(page, "Enter");
+    await expectTranscript(page, "Your turn (guess <items>)");
+    await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, "Repeat: mystery play-guess --global 10");
+  });
+
+  test("the view before the prompt is a box in the menu", async ({ page }) => {
+    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "ArrowDown");
+    await pressKeys(page, "Enter");
+    await pressKeys(page, "Enter");
+    await expectTranscript(page, "Your turn (guess <items>)");
+    await expectTranscript(page, "┌─ Your view");
+    await expectTranscript(page, "│ Global Item Set");
+    await expectTranscript(page, "│ Shown to you  nothing yet");
   });
 
   test("Debug is off until turned on in Settings", async ({ page }) => {
     const transcript = page.locator("#transcript");
-    await pressKeys(page, "ArrowDown", "Enter", "ArrowDown", "Enter");
-    await expect(transcript).toContainText("Debug off");
-    await pressKeys(
-      page,
-      "ArrowDown",
-      "Enter",
-      "ArrowUp",
-      "ArrowUp",
-      "ArrowUp",
-    );
-    await pressKeys(page, "ArrowRight", "ArrowDown", "Enter");
+    await pressKeys(page, "ArrowDown", "Enter", "Enter");
+    await expect(transcript).toContainText(/Debug +off/);
+    await pressKeys(page, ...Array(6).fill("ArrowDown"), "ArrowRight");
+    await expect(transcript).toContainText(/> Debug +< on >/);
+    await pressKeys(page, "Escape", "ArrowDown", "ArrowDown", "Enter");
+    await pressKeys(page, "Enter");
     await expect(transcript).toContainText('"event":"play.start"');
   });
 
@@ -317,8 +343,14 @@ test.describe("menu", () => {
     );
     await pressKeys(page, "ArrowRight");
     await expectTranscript(page, /> Animation +< slow >/);
-    // The tests run with MYSTERY_EMOJI=off too.
+    // The tests run with MYSTERY_COLOR=off and MYSTERY_EMOJI=off too.
     await pressKeys(page, "ArrowDown");
+    await expectTranscript(page, /> Color +< off >/);
+    await expectTranscript(
+      page,
+      "Color for errors and warnings in the game output; off prints them plain.",
+    );
+    await pressKeys(page, "ArrowRight", "ArrowDown");
     await expectTranscript(page, /> Emoji +< off >/);
     await pressKeys(page, "ArrowRight");
     await expectTranscript(page, /> Emoji +< on >/);
@@ -326,31 +358,61 @@ test.describe("menu", () => {
     await expectTranscript(page, "What do you want to do?");
   });
 
-  test("a refused game stands apart, with its Repeat line", async ({
+  test("Color paints an error bold red, and Off leaves it plain", async ({
     page,
   }) => {
-    // Play > Settings > Players 1 > Play with these settings.
+    await openTerminal(page, { color: true });
+    await typeLine(page, "play-match --players 1");
+    await expectTranscript(page, "Cannot play: at least 2 players are needed");
+    // Bold red is drawn in the bright red of the terminal's palette.
+    const painted = page.locator(".xterm-rows .xterm-bold.xterm-fg-9");
+    await expect(painted).toContainText("Cannot play: at least 2 players");
+    await page.goto("/?mode=shell&color=off");
+    await expectTranscript(page, "mystery> ");
+    await page.locator("#terminal").click();
+    await typeLine(page, "play-match --players 1");
+    await expectTranscript(page, "Cannot play: at least 2 players are needed");
+    await expect(painted).toHaveCount(0);
+  });
+
+  test("a refused game prints only why, then waits for Enter", async ({
+    page,
+  }) => {
+    // Play > Settings > Players 1 > Esc > Ready.
     await pressKeys(page, "Enter", "ArrowDown", "Enter", "ArrowDown", "1");
-    await pressKeys(page, "Escape", "Enter");
-    const transcript = page.locator("#transcript");
-    await expect(transcript).toContainText("Repeat: mystery play-match");
+    await pressKeys(page, "Escape");
+    // The engine's reason is already under the box, before Ready.
+    await expectTranscript(page, "Cannot play: at least 2 players are needed");
+    await pressKeys(page, "Enter");
+    const wait = "Press Enter to return to the menu.";
+    await expectTranscript(page, wait);
     const lines = (await shownText(page)).split("\n");
-    const at = lines.findIndex((line) =>
+    const at = lines.findLastIndex((line) =>
       line.startsWith("Cannot play: at least 2 players are needed"),
     );
     expect(lines[at - 1]?.trim()).toBe("");
     expect(lines[at + 1]?.trim()).toBe("");
-    expect(lines[at + 2]).toMatch(/^Repeat: mystery play-match/);
-    // The Repeat line may wrap; the wait comes after a blank line.
-    const wait = lines.indexOf("Press Enter to return to the menu.");
-    expect(wait).toBeGreaterThan(at + 2);
-    expect(lines[wait - 1]?.trim()).toBe("");
+    expect(lines[at + 2]).toBe(wait);
+    expect(lines.join("\n")).not.toContain("Repeat: mystery");
+    const menuBack = async () => {
+      const shown = await shownText(page);
+      return shown.lastIndexOf("Back to main menu") > shown.lastIndexOf(wait);
+    };
+    expect(await menuBack()).toBe(false);
+    await pressKeys(page, "Enter");
+    await expect.poll(menuBack).toBe(true);
   });
 
   test("after a game the menu waits for Enter", async ({ page }) => {
-    // Play > Settings > Players 1 > Play with these settings: refused at once.
-    await pressKeys(page, "Enter", "ArrowDown", "Enter", "ArrowDown", "1");
+    // Play > Settings > Position 1 > Esc > Ready > Enter to start > answer.
+    await pressKeys(page, "Enter", "ArrowDown", "Enter");
+    await pressKeys(page, ...Array(4).fill("ArrowDown"));
+    await page.keyboard.type("1");
     await pressKeys(page, "Escape", "Enter");
+    await expectTranscript(page, "Press Enter to start.");
+    await pressKeys(page, "Enter");
+    await expectTranscript(page, "Your turn");
+    await typeLine(page, "answer 1 2 3");
     const wait = "Press Enter to return to the menu.";
     await expectTranscript(page, wait);
     // Is a menu drawn after the wait line?

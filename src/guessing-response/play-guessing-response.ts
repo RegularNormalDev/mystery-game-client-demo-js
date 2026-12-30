@@ -1,25 +1,25 @@
 // An interactive guessing response: a bot guesses at random as player 1, and
-// the client is player 2, the first to respond. It is the engine's tutorial
-// of the guessing response: one main turn, and every set is shown at the
-// end. The engine judges every response and says what the client may see.
-import { guessingResponseGame, sizesOf } from "../shared/game/client-games.ts";
-import { formatItems } from "../shared/view/formatting.ts";
+// the client responds, by default as player 2, the first to respond. It is the
+// engine's tutorial of the guessing response: one main turn, and every set is
+// shown at the end. The engine judges every response and says what the client
+// may see. It looks like the match: a welcome, the seat, the reminder before
+// the prompt and the turn as a list.
 import {
-  announceOwnSet,
-  reportGuessGameEnd,
-  showGuessGame,
-} from "../shared/game/guess-game.ts";
-import { itemsOf, readResponse } from "../shared/game/read-items.ts";
-import {
-  askUntilRead,
-  playGame,
-  startGame,
-} from "../shared/game/session-game.ts";
-import type { GamePlay } from "../shared/game/session-game.ts";
+  FIRST_RESPONDER_POSITION,
+  GUESSER_POSITION,
+  guessingResponseGame,
+  sizesOf,
+} from "../shared/game/client-games.ts";
+import { reportGuessGameEnd } from "../shared/game/guess-game.ts";
+import { playGuided, refuseSeat } from "../shared/game/guided-play.ts";
+import type { GuidedGame } from "../shared/game/guided-play.ts";
+import { welcomeMystery, welcomePlayers } from "../shared/game/introduction.ts";
+import { readResponse } from "../shared/game/read-items.ts";
+import { askUntilRead } from "../shared/game/session-game.ts";
 import { text } from "../shared/view/texts.ts";
-import type { CommandContext, Terminal } from "../program/commands.ts";
+import type { SetSizes } from "mystery-game-engine";
+import type { CommandContext } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
-import type { SessionView } from "mystery-game-engine";
 
 /**
  * @example
@@ -29,44 +29,46 @@ import type { SessionView } from "mystery-game-engine";
 export async function playGuessingResponse(
   options: CommandOptions,
   context: CommandContext,
-): Promise<void> {
-  const { terminal } = context;
-  const settings = guessingResponseGame(sizesOf(options));
-  const session = startGame(settings, context);
-  if (session === null) {
-    return;
+): Promise<boolean> {
+  const position = options.position ?? FIRST_RESPONDER_POSITION;
+  if (position === GUESSER_POSITION) {
+    return refuseSeat(context, "howToPlay.seatRefused.guessingResponse");
   }
-  const end = await playGame(session, context, gamePlay(context));
-  if (end === null) {
-    terminal.print(text("guessingResponse.noResponse"));
-    return;
-  }
-  await reportGuessGameEnd(end, context);
+  return playGuided(responseOf(options, position, context), context);
 }
 
-function gamePlay(context: CommandContext): GamePlay {
-  const { terminal } = context;
+function responseOf(
+  options: CommandOptions,
+  position: number,
+  context: CommandContext,
+): GuidedGame {
   return {
-    askMove: () => askForResponse(terminal),
-    showView: (view) =>
-      showGuessGame(view, context, () => announceGuess(view, terminal)),
-    invalidKey: "guessingResponse.invalid",
+    settings: guessingResponseGame(sizesOf(options), position),
+    welcome: welcomeLines,
+    guidance: {
+      askMove: () => askForResponse(context),
+      invalidKey: "guessingResponse.invalid",
+    },
+    stoppedKey: "guessingResponse.noResponse",
+    finish: reportGuessGameEnd,
   };
 }
 
-/** The client's own set, and the guess of the bot they respond to. */
-function announceGuess(view: SessionView, terminal: Terminal): void {
-  announceOwnSet(view, terminal);
-  const guess = itemsOf(view.player.subTurn?.mainMove);
-  terminal.print(text("result.guess", { items: formatItems(guess) }));
+/** The mystery, who holds what, and how to respond. */
+function welcomeLines(sizes: SetSizes): readonly string[] {
+  return [
+    welcomeMystery(sizes),
+    ...welcomePlayers(sizes),
+    ...text("guessingResponse.welcome").split("\n"),
+  ];
 }
 
 /** @returns Null when input ended. */
-function askForResponse(terminal: Terminal): Promise<unknown> {
+function askForResponse(context: CommandContext): Promise<unknown> {
   return askUntilRead(
-    terminal,
-    "guessingResponse.prompt",
-    "guessingResponse.notAnItem",
+    context,
+    text("guessingResponse.prompt"),
+    text("guessingResponse.notAnItem"),
     readResponse,
   );
 }

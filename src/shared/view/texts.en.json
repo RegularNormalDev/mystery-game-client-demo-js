@@ -29,10 +29,16 @@
     "animation": "Animation",
     "pressEnter": "Press Enter to return to the menu.",
     "emoji": "Emoji",
+    "color": "Color",
     "exit": "Exit",
-    "play": "Play",
+    "ready": "Ready",
     "settings": "Settings",
     "playWithSettings": "Play with these settings",
+    "boxGroups": {
+      "sizes": "Game",
+      "you": "You",
+      "run": "Run"
+    },
     "settingsTitle": "{title}: settings",
     "backToMain": "Back to main menu",
     "backTo": "Back to {title}",
@@ -52,6 +58,11 @@
       "On your main turn you make a guess or give a Final Answer; bots play the other seats.",
       "Practice one action at a time here, then choose Play for the whole game."
     ],
+    "settingsHint": "Sizes, your seat and the seed, shared by the three practices below.",
+    "seatRefused": {
+      "guess": "this practice starts with your guess, so your position is 1",
+      "guessingResponse": "player 1 guesses in this practice, so your position is 2 or more"
+    },
     "actions": {
       "finalAnswer": "Final Answer",
       "guess": "Guess",
@@ -80,6 +91,7 @@
   "settingHints": {
     "animation": "How fast games unroll: the pause before each turn and the typing of its lines.",
     "emoji": "Emoji in the game output; off uses plain markers.",
+    "color": "Color for errors and warnings in the game output; off prints them plain.",
     "global": "How many items the game has, numbered from 1.",
     "players": "You and the bots together; at least 2.",
     "finalAnswerSet": "How many items are hidden, and how many a guess or a Final Answer names.",
@@ -196,8 +208,6 @@
     "playerSet": "Player {position} set: {items}",
     "shownNothing": "Shown: nothing, every player skipped",
     "shown": "Shown: {item} by player {player}",
-    "notNumbers": "Enter whole numbers separated by spaces.",
-    "youArePlayer": "You are player {position} of {players}. Your {vocabulary.playerSet}: {own}",
     "seat": "You are player {position} of {players}.",
     "yourSet": "Your {vocabulary.playerSet}: {own}",
     "timeLeft": "You have {seconds} seconds.",
@@ -215,8 +225,9 @@
     "checking": "Checking the Final Answer"
   },
   "finalAnswer": {
-    "about": [
-      "Give your Final Answer: as many items as the {vocabulary.finalAnswerSet}, in any order, such as 4 5 6.",
+    "welcome": [
+      "Practice the Final Answer: only Final Answers are played here.",
+      "When it is your turn, type answer and the {size} items you think form the {vocabulary.finalAnswerSet}, in any order, such as answer {example}.",
       "A correct one wins at once. A wrong one eliminates you, and the bots play on until one wins."
     ],
     "title": "Play final answer",
@@ -224,23 +235,23 @@
     "client": "Client (player 1): {clientStatus}",
     "winner": "Winner: player {position}",
     "noAnswer": "No answer: the match stopped.",
-    "pick": "Pick {size} items. You are player {position} of {players}.",
-    "prompt": "Your final answer (numbers separated by spaces): ",
+    "prompt": "Your turn (answer <items>): ",
+    "notAnAnswer": "Enter: answer <items>.",
     "invalid": "Invalid final answer: {reason}. Try again.",
     "playerAnswers": "Player {position} answers {items}: {status}",
     "lastPlayer": "Player {position} is the last player left and wins without answering.",
     "answerSet": "{vocabulary.finalAnswerSet}: {items}"
   },
   "guessingResponse": {
-    "about": [
-      "A bot guesses first, and you are the first to respond, as player 2.",
-      "If you hold a guessed item, type it to show it. If you hold none, type skip.",
+    "welcome": [
+      "Practice the guessing response: a bot guesses first, and you respond.",
+      "If you hold a guessed item, type it to show it, such as 4. If you hold none, type skip.",
       "The engine refuses a skip while you hold a match. Then every set is shown."
     ],
     "title": "Play guessing response",
     "scenario": "Scenario: guessing-response, {vocabulary.globalItemSet} {globalSize}, {vocabulary.finalAnswerSet} {finalAnswerSetSize}, players {playerCount}, {vocabulary.playerSet} {playerSetSize}, response {response}",
     "noResponse": "No response: the game stopped.",
-    "prompt": "Your response (an item to show, or skip): ",
+    "prompt": "Your response (type an item to show, like 4, or skip): ",
     "notAnItem": "Enter one item number, or skip.",
     "invalid": "Invalid response: {reason}. Try again.",
     "playerShowsHidden": "Player {position} shows an item",
@@ -272,14 +283,16 @@
     "notFound": "Found: none"
   },
   "guess": {
-    "about": [
-      "Make one guess: as many items as the {vocabulary.finalAnswerSet}, such as 1 2 3.",
+    "welcome": [
+      "Practice the guess: you are player 1, and this game has one turn, yours.",
+      "On your turn, type guess followed by the items, {size} of them, such as guess {example}.",
       "The other players respond in turn: the first who holds a guessed item shows it, and only you see it.",
       "Then every set is shown, so you can check what you learned."
     ],
     "title": "Play guess",
     "noGuess": "No guess: the game stopped.",
-    "prompt": "Your guess (numbers separated by spaces): ",
+    "prompt": "Your turn (guess <items>): ",
+    "notAGuess": "Enter: guess <items>.",
     "invalid": "Invalid guess: {reason}. Try again."
   },
   "match": {
@@ -312,6 +325,16 @@
     "shownToYou": "Shown to you: {shown}",
     "shownNothing": "Shown to you: nothing yet",
     "shownBy": "{item} by player {position}"
+  },
+  "gameBox": {
+    "view": "Your view",
+    "respond": "To respond",
+    "global": "{vocabulary.globalItemSet}",
+    "own": "Your {vocabulary.playerSet}",
+    "shown": "Shown to you",
+    "nothingYet": "nothing yet",
+    "player": "Player {position}",
+    "guesses": "Player {position} guesses"
   },
   "settings": {
     "players": "{vocabulary.players}: {players}, you and {bots} bots",

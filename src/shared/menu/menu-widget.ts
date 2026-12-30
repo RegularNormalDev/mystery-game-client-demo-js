@@ -72,6 +72,8 @@ export type SettingsScreen<Value> = {
   /** Rows after the fields. */
   readonly actions: readonly MenuItem<Value>[];
   readonly values: SettingValues;
+  /** A line under the settings for the values now, such as why they cannot be played. */
+  readonly notice?: (values: SettingValues) => string | null;
 };
 
 export type SettingsState = {
@@ -126,6 +128,11 @@ export function renderMenu(
     "",
     MENU_HINT,
   ];
+}
+
+/** A line set apart by a blank one: none when there is nothing to say. */
+export function noticeLines(notice: string | null): readonly string[] {
+  return notice === null ? [] : ["", notice];
 }
 
 /** The lines of the selected row's hint: none when it has no hint. */
@@ -223,6 +230,7 @@ export function renderSettings(
     screen.title,
     "",
     ...settingRows(screen, state),
+    ...noticeLines(screen.notice?.(state.values) ?? null),
     ...actions,
     ...hintLines(screen.fields[state.row]?.hint),
     "",

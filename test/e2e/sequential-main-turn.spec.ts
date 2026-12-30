@@ -76,7 +76,7 @@ test.describe("sequential-main-turn: play", () => {
           "--position",
           "2",
         ],
-        input: "1 2 3\n",
+        input: "answer 1 2 3\n",
       },
     ]);
     const lost = "Player 1 answers 1 2: Lost";
@@ -90,7 +90,7 @@ test.describe("sequential-main-turn: play", () => {
     expect(after).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
     expect(lastLeft).toMatch(/^Player 1 answers [\d ]+: Eliminated$/m);
     expect(lastLeft).toMatch(/^Player 3 is the last player left/m);
-    expect(lastLeft.indexOf("Your final answer")).toBeGreaterThan(
+    expect(lastLeft.indexOf("Your turn (answer <items>)")).toBeGreaterThan(
       lastLeft.indexOf("Player 1 answers"),
     );
   });

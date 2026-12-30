@@ -6,6 +6,9 @@ import {
   GuessAction,
   completeGame,
   createTimeLimits,
+  isInvalid,
+  validateGameSettings,
+  validateSeed,
 } from "mystery-game-engine";
 import { isForScale } from "../command-line/arguments.ts";
 import type {
@@ -15,6 +18,22 @@ import type {
 } from "../command-line/arguments.ts";
 import type { GameSettings, SizesToTry } from "mystery-game-engine";
 import type { TimeAllowance } from "../view/animation.ts";
+
+/**
+ * Why the engine refuses a game, asked before it is played, so a screen can
+ * say it while the settings are still being chosen.
+ *
+ * @example
+ * refusalOf(matchGameOf({ ...defaultOptions(), players: 1 }), 7); // "at least 2 players are needed"
+ *
+ * @returns The engine's reason, or null when it accepts the game and the seed.
+ */
+export function refusalOf(settings: GameSettings, seed: number): string | null {
+  const refused = [validateGameSettings(settings), validateSeed(seed)].find(
+    isInvalid,
+  );
+  return refused === undefined ? null : refused.reason;
+}
 
 /** The one player ID of the client. */
 export const CLIENT_ID = "client";
@@ -197,8 +216,14 @@ export function finalAnswerGameOf(
   return finalAnswerGame(sizesOf(options), playBlocksOf(options, allowance));
 }
 
+/** The position that guesses first, and the only one of the guess tutorial. */
+export const GUESSER_POSITION = 1;
+
+/** The first to respond to the guess of position 1: the default seat. */
+export const FIRST_RESPONDER_POSITION = 2;
+
 /**
- * A tutorial of the guess: the client guesses at position 1.
+ * A tutorial of the guess: the client guesses, as the first position.
  *
  * @example
  * guessGame(sizes).mainTurnLimit; // 1
@@ -207,21 +232,25 @@ export function finalAnswerGameOf(
  * @returns The settings.
  */
 export function guessGame(sizes: GameSizes | null): GameSettings {
-  return guessTutorial(sizes, 1);
+  return guessTutorial(sizes, GUESSER_POSITION);
 }
 
 /**
  * A tutorial of the guessing response: a bot guesses at position 1, and the
- * client is the first to respond, at 2.
+ * client responds, by default as the first, at 2.
  *
  * @example
  * guessingResponseGame(sizes).chosenPositions; // [2]
  *
  * @param sizes Null for a scale run.
+ * @param position The client's, 2 or more: position 1 is the guess.
  * @returns The settings.
  */
-export function guessingResponseGame(sizes: GameSizes | null): GameSettings {
-  return guessTutorial(sizes, 2);
+export function guessingResponseGame(
+  sizes: GameSizes | null,
+  position: number = FIRST_RESPONDER_POSITION,
+): GameSettings {
+  return guessTutorial(sizes, position);
 }
 
 /**
