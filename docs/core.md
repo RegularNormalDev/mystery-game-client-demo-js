@@ -1,0 +1,135 @@
+# Playing the game in your own app
+
+`mystery-game-client/core` plays a game against bots and prints nothing. Your app draws the screen and passes on what the person chooses. It runs in a browser, a web view and Node.
+
+## Link it
+
+This repository is not on npm. Add it to your app's repository as a submodule that follows `main`, inside the app's folder, and link it as a package:
+
+```sh
+git submodule add -b main https://github.com/RegularNormalDev/mystery-game-client-demo-js.git client-demo
+git submodule update --init --recursive
+npm install ./client-demo
+```
+
+The second command also brings the engine, which npm links by itself. After cloning your app somewhere else, run it before `npm install`.
+
+The package is TypeScript source, with no build step, so your app needs a tool that reads TypeScript, such as Vite or esbuild. If your app type-checks with `tsc`, set `"moduleResolution": "bundler"` (or `"nodenext"`), `"allowImportingTsExtensions": true` and `"noEmit": true`, with `"ES2023"` or later in `"lib"`. Leave `noUnusedParameters` off, which a new Vite app turns on: it would also check the engine's source, and fail there.
+
+## Play a game
+
+```ts
+import {
+  GuessAction,
+  MoveStatus,
+  isInvalid,
+  lookAtGame,
+  matchGame,
+  sendClientMove,
+  startClientGame,
+} from "mystery-game-client/core";
+import type { GameUpdate } from "mystery-game-client/core";
+
+const LARGEST_SEED = 2147483646;
+const secondsNow = () => Date.now() / 1000;
+
+/** Secret and random, because every random choice of the game follows from it. */
+function newSeed(): number {
+  const [drawn = 0] = crypto.getRandomValues(new Uint32Array(1));
+  return (drawn % LARGEST_SEED) + 1;
+}
+
+const sizes = {
+  globalSize: 10,
+  finalAnswerSetSize: 3,
+  playerCount: 4,
+  playerSetSize: 1,
+};
+const blocks = { position: null, turnTime: 60, responseTime: 30 };
+const playerId = crypto.randomUUID();
+
+const game = startClientGame(
+  matchGame(playerId, sizes, blocks),
+  playerId,
+  secondsNow(),
+  newSeed(),
+);
+if (isInvalid(game)) {
+  throw new Error(game.reason); // such as "at least 2 players are needed"
+}
+
+function draw({ facts, newEvents }: GameUpdate): void {
+  console.log(facts.playerSet, newEvents);
+}
+
+draw(lookAtGame(game, secondsNow()));
+
+/** Call it when the person makes a guess. */
+export function guess(items: readonly number[]): void {
+  if (isInvalid(game)) return;
+  const move = { kind: GuessAction, move: items };
+  const result = sendClientMove(game, move, secondsNow());
+  if (result.status === MoveStatus.Refused) {
+    console.log(result.reason); // nothing changed: ask again
+    return;
+  }
+  draw(result.update); // Accepted, or TooLate
+}
+```
+
+There are four games: `matchGame` is the complete one, `finalAnswerGame` has only Final Answers, and `guessGame` and `guessingResponseGame` are tutorials of one turn. In `guessingResponseGame` the person responds from position 2 (`FIRST_RESPONDER_POSITION`), or from a later one that you pass as its third argument; position 1 (`GUESSER_POSITION`) is the bot's guess. The seed must be a whole number from 1 to 2147483646. The same seed, settings and moves give the same game.
+
+## Moves
+
+The bots play at once, so until `facts.isGameOver` it is always the person who must act. `facts.guessToRespondTo` says which move is needed:
+
+- **It is null:** a main action, `{ kind: GuessAction, move: items }` or `{ kind: FinalAnswerAction, move: items }`, with `facts.finalAnswerSetSize` items.
+- **It is a guess:** a response. `facts.allowedMoves` has every one the engine accepts, ready to send: `{ type: ResponseType.Show, item }` for each item that can be shown, or `{ type: ResponseType.Skip }`.
+
+`sendClientMove` answers with a `status`:
+
+- `Accepted`: `update` is the game after the move, and after the bots played.
+- `Refused`: `reason` is the engine's, in English. Nothing changed.
+- `TooLate`: the time ended first, so the move was not sent. `update` is the game after the engine played the turn.
+
+## What to show
+
+An update has three parts:
+
+- `facts`: the game as it is now. It has only what this person may know, such as `playerSet`, `shownToYou`, `players` with their status, and at the end `winner` and `finalAnswerSet`.
+- `events`: everything that happened, in order. Use it to draw the whole game again.
+- `newEvents`: the last of them, those no update gave before. Use it to animate.
+
+Each event has a `type`:
+
+- `Guessed`, with `position` and `items`. The responses follow it.
+- `Skipped`, with `position`.
+- `Showed`, with `position` and `item`, which is `Hidden` when the person may not know it.
+- `NobodyShowed`: every other player skipped.
+- `Answered`, with `position`, `items` and the `outcome`, `Won` or `Lost`.
+- `RanOutOfTime`, with `position`.
+
+`endsTurn(event)` says whether the turn ends with it. A guess may still be open when the person must respond: its other events come in the next update.
+
+`game.session` holds every hidden set. Never show it.
+
+## Time limits
+
+Times are in seconds, on the clock you pass as `now`. `facts.timeEndsAt` is null without a limit. Draw the countdown with `secondsLeft(facts.timeEndsAt, now)`, and call `lookAtGame` when it reaches 0: the engine then plays the turn, and the update says what happened. If your app animates what the bots did, the clock runs meanwhile, so choose a longer limit.
+
+## The wording of the terminal
+
+Every sentence of the terminal client is in English in `mystery-game-client/texts`, if you want to reuse one:
+
+```ts
+import { text } from "mystery-game-client/texts";
+
+text("finalAnswer.winner", { position: 2 }); // "Winner: player 2"
+```
+
+The keys are in `src/shared/view/texts.en.json`. They follow the terminal, so they can change with it.
+
+## Limits
+
+- One person plays in each game, against bots.
+- An app imports only `mystery-game-client/core` and `mystery-game-client/texts`.

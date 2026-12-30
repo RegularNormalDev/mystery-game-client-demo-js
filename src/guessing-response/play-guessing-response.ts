@@ -8,8 +8,8 @@ import {
   FIRST_RESPONDER_POSITION,
   GUESSER_POSITION,
   guessingResponseGame,
-  sizesOf,
-} from "../shared/game/client-games.ts";
+} from "../core/client-core.ts";
+import { CLIENT_ID, sizesOf } from "../shared/game/client-games.ts";
 import { reportGuessGameEnd } from "../shared/game/guess-game.ts";
 import { playGuided, refuseSeat } from "../shared/game/guided-play.ts";
 import type { GuidedGame } from "../shared/game/guided-play.ts";
@@ -43,7 +43,7 @@ function responseOf(
   context: CommandContext,
 ): GuidedGame {
   return {
-    settings: guessingResponseGame(sizesOf(options), position),
+    settings: guessingResponseGame(CLIENT_ID, sizesOf(options), position),
     welcome: welcomeLines,
     guidance: {
       askMove: () => askForResponse(context),

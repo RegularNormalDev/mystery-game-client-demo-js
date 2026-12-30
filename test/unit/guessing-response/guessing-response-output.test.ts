@@ -20,12 +20,12 @@ const sizes = {
   playerSetSize: 2,
 };
 const guessOf2 = (
-  outcome: Pick<GuessOutcome, "shownBy" | "shownItem">,
+  shown: Pick<GuessOutcome, "shownBy" | "shownItem">,
 ): PlayedTurn => ({
   position: 1,
   action: { kind: GuessAction, actorPosition: 1 },
   move: [2],
-  outcome,
+  outcome: { skippedBy: [], ...shown },
 });
 const shown: GuessingResponseReport = {
   sizes,

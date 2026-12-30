@@ -1,22 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { defaultOptions } from "../../../../src/shared/command-line/arguments.ts";
 import {
-  SCENARIO_BLOCKS,
-  finalAnswerGame,
-  guessGame,
-  guessingResponseGame,
-  matchGame,
+  CLIENT_ID,
+  matchGameOf,
   playBlocksOf,
 } from "../../../../src/shared/game/client-games.ts";
-
-const sizes = {
-  globalSize: 10,
-  finalAnswerSetSize: 2,
-  playerCount: 3,
-  playerSetSize: 2,
-};
-const noLimits = { mainTurn: null, response: null };
 
 describe("playBlocksOf", () => {
   test("a block left out stays open: a random seat and no time limit", () => {
@@ -59,34 +49,13 @@ describe("playBlocksOf", () => {
   });
 });
 
-describe("the whole games take the blocks", () => {
-  test("without a position the engine draws the seat", () => {
-    const game = matchGame(sizes, playBlocksOf({}));
-    assert.equal(game.chosenPositions, null);
-    assert.deepEqual(game.timeLimits, noLimits);
-    assert.equal(game.botCount, 2);
-  });
-
-  test("a chosen position is the client's only one", () => {
-    const game = finalAnswerGame(sizes, playBlocksOf({ position: 3 }));
-    assert.deepEqual(game.chosenPositions, [3]);
-  });
-
-  test("the response time is the turn time when it is left out", () => {
-    const game = matchGame(sizes, playBlocksOf({ "turn-time": 30 }));
-    assert.deepEqual(game.timeLimits, { mainTurn: 30, response: 30 });
-  });
-
-  test("a scenario sits the client at position 1, with no time limit", () => {
-    const game = finalAnswerGame(null, SCENARIO_BLOCKS);
-    assert.deepEqual(game.chosenPositions, [1]);
-    assert.deepEqual(game.timeLimits, noLimits);
-  });
-});
-
-describe("the tutorials keep their seat", () => {
-  test("the client guesses at 1, and responds at 2", () => {
-    assert.deepEqual(guessGame(sizes).chosenPositions, [1]);
-    assert.deepEqual(guessingResponseGame(sizes).chosenPositions, [2]);
+describe("matchGameOf", () => {
+  test("the client is the only player ID, and the options set the rest", () => {
+    const options = { ...defaultOptions(), position: 2, "turn-time": 30 };
+    const game = matchGameOf(options, { turn: 5, response: 1 });
+    assert.deepEqual(game.playerIds, [CLIENT_ID]);
+    assert.equal(game.botCount, 3);
+    assert.deepEqual(game.chosenPositions, [2]);
+    assert.deepEqual(game.timeLimits, { mainTurn: 35, response: 31 });
   });
 });

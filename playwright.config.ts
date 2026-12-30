@@ -1,5 +1,5 @@
-// Two end-to-end projects: the CLI as a process, and the same CLI through the
-// browser terminal that Playwright MCP also uses.
+// Three end-to-end projects: the CLI as a process, the same CLI through the
+// browser terminal that Playwright MCP also uses, and the core alone in a page.
 import { defineConfig, devices } from "@playwright/test";
 
 const WEB_PORT = 4173;
@@ -47,6 +47,11 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         baseURL: `http://localhost:${WEB_PORT}`,
       },
+    },
+    {
+      name: "core",
+      testMatch: ["core-browser.spec.ts"],
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {

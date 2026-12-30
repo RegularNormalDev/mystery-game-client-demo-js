@@ -1,16 +1,14 @@
-// The games the client plays, as blocks of the engine's settings (D98): each
-// one is the complete game with some blocks changed. The client is the only
-// player of its own; the engine's bots play the other positions.
+// The games of the core, as the options of a command or a menu screen set
+// them. The client is the only player of its own; the engine's bots play the
+// other positions.
+import { finalAnswerGame, matchGame } from "../../core/client-core.ts";
 import {
-  FinalAnswerAction,
-  GuessAction,
-  completeGame,
-  createTimeLimits,
   isInvalid,
   validateGameSettings,
   validateSeed,
 } from "mystery-game-engine";
 import { isForScale } from "../command-line/arguments.ts";
+import type { GameSizes, PlayBlocks } from "../../core/client-core.ts";
 import type {
   CommandOptions,
   ScaleOptions,
@@ -37,28 +35,6 @@ export function refusalOf(settings: GameSettings, seed: number): string | null {
 
 /** The one player ID of the client. */
 export const CLIENT_ID = "client";
-
-export type GameSizes = {
-  readonly globalSize: number;
-  readonly finalAnswerSetSize: number;
-  /** The client and the bots together. */
-  readonly playerCount: number;
-  readonly playerSetSize: number;
-};
-
-/**
- * The blocks of a whole game that the client chooses besides the sizes. A
- * block left out stays open: the engine draws the seat, and there is no time
- * limit.
- */
-export type PlayBlocks = {
-  /** The client's position, or null for a random one. */
-  readonly position: number | null;
-  /** Seconds for a main turn, or null. */
-  readonly turnTime: number | null;
-  /** Seconds for a response, or null for the turn time. */
-  readonly responseTime: number | null;
-};
 
 /**
  * A scenario or a scale run always sits the client at position 1, with no
@@ -106,18 +82,6 @@ function plusAllowance(
   return seconds === null || seconds <= 0 ? seconds : seconds + allowance;
 }
 
-/** @returns The game with the blocks of the client. */
-function withBlocks(
-  game: GameSettings,
-  { position, turnTime, responseTime }: PlayBlocks,
-): GameSettings {
-  return {
-    ...game,
-    chosenPositions: position === null ? null : [position],
-    timeLimits: createTimeLimits(turnTime, responseTime ?? turnTime),
-  };
-}
-
 /**
  * The sizes typed in the options of a command or a menu screen.
  *
@@ -134,57 +98,6 @@ export function sizesOf(options: CommandOptions): GameSizes {
 }
 
 /**
- * The blocks of a game for these sizes: the other players are bots. A scale
- * run sets the sizes of each of its games, so it passes none.
- */
-function sizedGame(sizes: GameSizes | null): GameSettings {
-  const game = completeGame([CLIENT_ID]);
-  if (sizes === null) {
-    return game;
-  }
-  return {
-    ...game,
-    botCount: sizes.playerCount - 1,
-    globalSize: sizes.globalSize,
-    finalAnswerSetSize: sizes.finalAnswerSetSize,
-    playerSetSize: sizes.playerSetSize,
-  };
-}
-
-/**
- * The complete game against bots.
- *
- * @example
- * matchGame({ globalSize: 10, finalAnswerSetSize: 2, playerCount: 3, playerSetSize: 2 }, playBlocksOf({}));
- *
- * @param sizes Null for a scale run.
- * @returns The settings.
- */
-export function matchGame(
-  sizes: GameSizes | null,
-  blocks: PlayBlocks,
-): GameSettings {
-  return withBlocks(sizedGame(sizes), blocks);
-}
-
-/**
- * Only Final Answers, until somebody wins.
- *
- * @example
- * finalAnswerGame(sizes, SCENARIO_BLOCKS).mainActions; // [FinalAnswerAction]
- *
- * @param sizes Null for a scale run.
- * @returns The settings.
- */
-export function finalAnswerGame(
-  sizes: GameSizes | null,
-  blocks: PlayBlocks,
-): GameSettings {
-  const game = { ...sizedGame(sizes), mainActions: [FinalAnswerAction] };
-  return withBlocks(game, blocks);
-}
-
-/**
  * The complete game, as the options of a command or a menu screen set it.
  *
  * @example
@@ -197,7 +110,8 @@ export function matchGameOf(
   options: CommandOptions,
   allowance?: TimeAllowance,
 ): GameSettings {
-  return matchGame(sizesOf(options), playBlocksOf(options, allowance));
+  const blocks = playBlocksOf(options, allowance);
+  return matchGame(CLIENT_ID, sizesOf(options), blocks);
 }
 
 /**
@@ -213,62 +127,8 @@ export function finalAnswerGameOf(
   options: CommandOptions,
   allowance?: TimeAllowance,
 ): GameSettings {
-  return finalAnswerGame(sizesOf(options), playBlocksOf(options, allowance));
-}
-
-/** The position that guesses first, and the only one of the guess tutorial. */
-export const GUESSER_POSITION = 1;
-
-/** The first to respond to the guess of position 1: the default seat. */
-export const FIRST_RESPONDER_POSITION = 2;
-
-/**
- * A tutorial of the guess: the client guesses, as the first position.
- *
- * @example
- * guessGame(sizes).mainTurnLimit; // 1
- *
- * @param sizes Null for a scale run.
- * @returns The settings.
- */
-export function guessGame(sizes: GameSizes | null): GameSettings {
-  return guessTutorial(sizes, GUESSER_POSITION);
-}
-
-/**
- * A tutorial of the guessing response: a bot guesses at position 1, and the
- * client responds, by default as the first, at 2.
- *
- * @example
- * guessingResponseGame(sizes).chosenPositions; // [2]
- *
- * @param sizes Null for a scale run.
- * @param position The client's, 2 or more: position 1 is the guess.
- * @returns The settings.
- */
-export function guessingResponseGame(
-  sizes: GameSizes | null,
-  position: number = FIRST_RESPONDER_POSITION,
-): GameSettings {
-  return guessTutorial(sizes, position);
-}
-
-/**
- * One main turn, and every set is shown at the end.
- *
- * @param position The client's.
- */
-function guessTutorial(
-  sizes: GameSizes | null,
-  position: number,
-): GameSettings {
-  return {
-    ...sizedGame(sizes),
-    mainActions: [GuessAction],
-    chosenPositions: [position],
-    mainTurnLimit: 1,
-    showSetsAtEnd: true,
-  };
+  const blocks = playBlocksOf(options, allowance);
+  return finalAnswerGame(CLIENT_ID, sizesOf(options), blocks);
 }
 
 /**

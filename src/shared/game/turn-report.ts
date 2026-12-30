@@ -2,9 +2,8 @@
 // and tests read. On a terminal a user reads, as a head and a list of
 // marked lines: animated, each player who responds thinks behind a spinner,
 // then answers, one after the other; with the animation off, all at once.
-import { Hidden } from "mystery-game-engine";
-
-import type { GuessOutcome } from "mystery-game-engine";
+import { Hidden, TurnEventType } from "../../core/client-core.ts";
+import type { ShowedEvent, TurnEvent } from "../../core/client-core.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext } from "../../program/commands.ts";
 import type { RevealStep } from "../view/animation.ts";
@@ -125,54 +124,48 @@ async function printRest(
 
 /**
  * The responses to a guess, in the order they came: the client's own at
- * once, the others after thinking; an item shown is the climax.
+ * once, the others after thinking; an item shown is the climax. A guess still
+ * open has only the skips so far.
  *
  * @example
- * guessSteps({ skippedBy: [3], shownBy: 4, shownItem: Hidden }, 2);
+ * guessSteps([{ type: "Skipped", position: 3 }, { type: "Showed", position: 4, item: Hidden }], 2);
  * // [Player 3 skips, Player 4 shows an item]
  *
  * @param viewer The client's position.
  */
 export function guessSteps(
-  {
-    skippedBy,
-    shownBy,
-    shownItem,
-  }: Pick<GuessOutcome, "skippedBy" | "shownBy" | "shownItem">,
+  responses: readonly TurnEvent[],
   viewer: number,
 ): readonly RevealStep[] {
-  const skips = skippedBy.map((position): RevealStep =>
-    position === viewer
-      ? { marker: "skip", text: text("play.youSkip"), thinking: null }
-      : thoughtStep("skip", text("play.playerSkips", { position }), position),
-  );
-  if (shownBy === null) {
-    const nobody = text("play.nobodyShowed");
-    return [...skips, { marker: "nobody", text: nobody, thinking: null }];
-  }
-  return [...skips, showStep(shownBy, shownItem, viewer)];
+  return responses.flatMap((event) => responseSteps(event, viewer));
 }
 
-/**
- * The players who skipped a guess still open, before the client responds.
- *
- * @example
- * skipSteps([2, 3]); // [Player 2 skips, Player 3 skips]
- *
- * @param positions In the order they responded.
- */
-export function skipSteps(positions: readonly number[]): readonly RevealStep[] {
-  return positions.map((position) =>
-    thoughtStep("skip", text("play.playerSkips", { position }), position),
-  );
-}
-
-/** @param item Hidden when the client may not know it. */
-function showStep(
-  position: number,
-  item: GuessOutcome["shownItem"],
+/** One step, or none for an event that is not a response. */
+function responseSteps(
+  event: TurnEvent,
   viewer: number,
-): RevealStep {
+): readonly RevealStep[] {
+  switch (event.type) {
+    case TurnEventType.Skipped:
+      return [skipStep(event.position, viewer)];
+    case TurnEventType.Showed:
+      return [showStep(event, viewer)];
+    case TurnEventType.NobodyShowed: {
+      const nobody = text("play.nobodyShowed");
+      return [{ marker: "nobody", text: nobody, thinking: null }];
+    }
+    default:
+      return [];
+  }
+}
+
+function skipStep(position: number, viewer: number): RevealStep {
+  return position === viewer
+    ? { marker: "skip", text: text("play.youSkip"), thinking: null }
+    : thoughtStep("skip", text("play.playerSkips", { position }), position);
+}
+
+function showStep({ position, item }: ShowedEvent, viewer: number): RevealStep {
   if (position === viewer) {
     const shown = text("play.youShow", { item });
     return { marker: "show", text: shown, thinking: null };

@@ -3,14 +3,14 @@
 // and every set is shown at the end. The engine checks the guess, judges every
 // response and says what the client may see. It looks like the match: a
 // welcome, the seat, the reminder before the prompt and the turn as a list.
-import { GuessAction } from "mystery-game-engine";
-import type { SetSizes } from "mystery-game-engine";
-
 import {
   GUESSER_POSITION,
+  GuessAction,
   guessGame,
-  sizesOf,
-} from "../shared/game/client-games.ts";
+} from "../core/client-core.ts";
+import type { SetSizes } from "mystery-game-engine";
+
+import { CLIENT_ID, sizesOf } from "../shared/game/client-games.ts";
 import { reportGuessGameEnd } from "../shared/game/guess-game.ts";
 import { playGuided, refuseSeat } from "../shared/game/guided-play.ts";
 import type { GuidedGame } from "../shared/game/guided-play.ts";
@@ -42,7 +42,7 @@ export async function playGuess(
 
 function guessOf(options: CommandOptions, context: CommandContext): GuidedGame {
   return {
-    settings: guessGame(sizesOf(options)),
+    settings: guessGame(CLIENT_ID, sizesOf(options)),
     welcome: welcomeLines,
     guidance: {
       askMove: () => askForGuess(context),

@@ -2,15 +2,15 @@
 // each turn as a paragraph, the reminder before each prompt, and the turn
 // still open revealed before the prompt. The flow gives only what it asks
 // and what it refuses.
+import type { GameSettings, SetSizes } from "mystery-game-engine";
 import type {
-  GameSettings,
-  PlayedTurn,
-  SessionView,
-  SetSizes,
-} from "mystery-game-engine";
+  GameFacts,
+  GameUpdate,
+  TurnEvent,
+} from "../../core/client-core.ts";
 
 import { introduce, remind, seatLine } from "./introduction.ts";
-import { openReport, reportTurn } from "./match-output.ts";
+import { reportTurn } from "./match-output.ts";
 import { newTurnPrinter, playGame, startGame } from "./session-game.ts";
 import { printError } from "../view/colors.ts";
 import { text } from "../view/texts.ts";
@@ -22,13 +22,16 @@ import type { Timer } from "../terminal/key-terminal.ts";
 /** What a flow decides of its play. */
 export type Guidance = {
   /** The client's next move; null when input ended. */
-  readonly askMove: (view: SessionView, timer?: Timer) => Promise<unknown>;
+  readonly askMove: (facts: GameFacts, timer?: Timer) => Promise<unknown>;
   /** The key of the text for a move the engine refused. */
   readonly invalidKey: string;
   /** Whether the reminder has the items shown to the client: false without guesses. */
   readonly remindShown?: boolean;
   /** How a finished turn reads; the match's by default. */
-  readonly reportTurn?: (turn: PlayedTurn, view: SessionView) => TurnReport;
+  readonly reportTurn?: (
+    events: readonly TurnEvent[],
+    facts: GameFacts,
+  ) => TurnReport;
 };
 
 /**
@@ -41,14 +44,14 @@ function guidedPlay(context: CommandContext, guidance: Guidance): GamePlay {
   const shown = guidance.remindShown ?? true;
   const printer = newTurnPrinter(
     context,
-    ({ player }) => terminal.print(seatLine(player)),
+    (facts) => terminal.print(seatLine(facts)),
     report,
   );
   return {
     askMove: guidance.askMove,
-    showView: printer.showView,
-    showOpen: (view) => printer.showOpen(openReport(view)),
-    remind: (view) => remind(view, context, shown),
+    showUpdate: printer.showUpdate,
+    showOpen: printer.showOpen,
+    remind: (facts) => remind(facts, context, shown),
     invalidKey: guidance.invalidKey,
   };
 }
@@ -62,7 +65,7 @@ export type GuidedGame = {
   /** The key of the text for input that ended before the game did. */
   readonly stoppedKey: string;
   /** Prints the end of a game that was played to the end. */
-  readonly finish: (end: SessionView, context: CommandContext) => Promise<void>;
+  readonly finish: (end: GameUpdate, context: CommandContext) => Promise<void>;
 };
 
 /**
@@ -82,12 +85,12 @@ export async function playGuided(
   if (!(await introduce(game.welcome, game.settings, context))) {
     return true;
   }
-  const session = startGame(game.settings, context);
-  if (session === null) {
+  const started = startGame(game.settings, context);
+  if (started === null) {
     return false;
   }
   const play = guidedPlay(context, game.guidance);
-  const end = await playGame(session, context, play);
+  const end = await playGame(started, context, play);
   if (end === null) {
     context.terminal.print(text(game.stoppedKey));
     return true;

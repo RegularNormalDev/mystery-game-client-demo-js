@@ -8,17 +8,12 @@ import {
   validateSeed,
 } from "mystery-game-engine";
 
-import type {
-  GameSettings,
-  PlayerView,
-  SessionView,
-  SetSizes,
-} from "mystery-game-engine";
+import type { GameSettings, SetSizes } from "mystery-game-engine";
+import type { GameFacts } from "../../core/client-core.ts";
 import { formatItems } from "../view/formatting.ts";
-import { itemsOf } from "./read-items.ts";
 import { gameBox } from "../menu/game-box.ts";
 import type { GameView } from "../menu/game-box.ts";
-import { shownByPlayer, shownToYou } from "./match-output.ts";
+import { formatShownToYou, shownByPlayer } from "./match-output.ts";
 import { printGlobalItemSet } from "./session-game.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext, Terminal } from "../../program/commands.ts";
@@ -115,7 +110,10 @@ async function readyToStart({
 }
 
 /** The line that says the client's seat. */
-export function seatLine({ position, players }: PlayerView): string {
+export function seatLine({
+  position,
+  players,
+}: Pick<GameFacts, "position" | "players">): string {
   return text("play.seat", { position, players: players.length });
 }
 
@@ -126,57 +124,47 @@ export function seatLine({ position, players }: PlayerView): string {
  * the lines scripts read.
  *
  * @example
- * remind(view, context); // "Global Item Set: 1 2 3 4", "Your Player Set: 2", "Shown to you: nothing yet"
+ * remind(facts, context); // "Global Item Set: 1 2 3 4", "Your Player Set: 2", "Shown to you: nothing yet"
  *
  * @param withShown False in a game without guesses, where nothing is shown.
  */
 export function remind(
-  view: SessionView,
+  facts: GameFacts,
   context: Pick<CommandContext, "terminal" | "animation">,
   withShown = true,
 ): void {
   const { terminal, animation } = context;
   if (animation.lists) {
     for (const line of gameBox(
-      viewOf(view, withShown),
+      viewOf(facts, withShown),
       animation.colors.strong,
     )) {
       terminal.print(line);
     }
     return;
   }
-  remindInLines(view, terminal, withShown);
+  remindInLines(facts, terminal, withShown);
 }
 
 /** What the box says of the game now. */
-function viewOf(view: SessionView, withShown: boolean): GameView {
-  const { player } = view;
-  const { subTurn } = player;
-  const asked =
-    subTurn === null
-      ? null
-      : {
-          position: subTurn.mainAction.actorPosition,
-          items: itemsOf(subTurn.mainMove),
-        };
+function viewOf(facts: GameFacts, withShown: boolean): GameView {
   return {
-    globalItems: player.globalItemSet,
-    ownItems: player.playerSet,
-    shown: withShown ? shownByPlayer(view) : null,
-    asked,
+    globalItems: facts.globalItemSet,
+    ownItems: facts.playerSet,
+    shown: withShown ? shownByPlayer(facts.shownToYou) : null,
+    asked: facts.guessToRespondTo,
   };
 }
 
 /** One line for each set, as scripts read them. */
 function remindInLines(
-  view: SessionView,
+  facts: GameFacts,
   terminal: Terminal,
   withShown: boolean,
 ): void {
-  const { player } = view;
-  const shown = shownToYou(view);
-  printGlobalItemSet(player, terminal);
-  terminal.print(text("play.yourSet", { own: formatItems(player.playerSet) }));
+  const shown = formatShownToYou(facts.shownToYou);
+  printGlobalItemSet(facts, terminal);
+  terminal.print(text("play.yourSet", { own: formatItems(facts.playerSet) }));
   if (withShown) {
     terminal.print(
       shown.length === 0
@@ -184,15 +172,18 @@ function remindInLines(
         : text("match.shownToYou", { shown: shown.join(", ") }),
     );
   }
-  printAsked(player.subTurn, terminal);
+  printAsked(facts.guessToRespondTo, terminal);
 }
 
-/** @param subTurn Null on the client's own turn. */
-function printAsked(subTurn: PlayerView["subTurn"], terminal: Terminal): void {
-  if (subTurn === null) {
+/** @param asked Null on the client's own turn. */
+function printAsked(
+  asked: GameFacts["guessToRespondTo"],
+  terminal: Terminal,
+): void {
+  if (asked === null) {
     return;
   }
-  const position = subTurn.mainAction.actorPosition;
-  const items = formatItems(itemsOf(subTurn.mainMove));
+  const { position } = asked;
+  const items = formatItems(asked.items);
   terminal.print(text("match.asked", { position, items }));
 }

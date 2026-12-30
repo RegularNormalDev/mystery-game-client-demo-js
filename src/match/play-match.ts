@@ -1,7 +1,8 @@
 // An interactive match: the client sits where --position says, or where the
 // engine draws, and picks a guess or a Final Answer on each turn, and responds to the guesses of the bots. The engine's
 // game session plays it, bots included; this file only asks and reports.
-import type { SessionView, SetSizes } from "mystery-game-engine";
+import type { GameFacts } from "../core/client-core.ts";
+import type { SetSizes } from "mystery-game-engine";
 import { matchGameOf } from "../shared/game/client-games.ts";
 import { playGuided } from "../shared/game/guided-play.ts";
 import { welcomeMystery, welcomePlayers } from "../shared/game/introduction.ts";
@@ -27,11 +28,11 @@ export async function playMatch(
       settings: matchGameOf(options, animation.allowance(options.players)),
       welcome: welcomeLines,
       guidance: {
-        askMove: (view, timer) => askForMove(view, context, timer),
+        askMove: (facts, timer) => askForMove(facts, context, timer),
         invalidKey: "match.invalid",
       },
       stoppedKey: "match.noMove",
-      finish: reportWinner,
+      finish: ({ facts }, finishContext) => reportWinner(facts, finishContext),
     },
     context,
   );
@@ -52,11 +53,11 @@ function welcomeLines(sizes: SetSizes): readonly string[] {
  * @returns Null when input ended.
  */
 function askForMove(
-  { player }: SessionView,
+  { guessToRespondTo }: GameFacts,
   context: CommandContext,
   timer?: Timer,
 ): Promise<unknown> {
-  const input = MOVE_INPUTS[player.subTurn === null ? "action" : "response"];
+  const input = MOVE_INPUTS[guessToRespondTo === null ? "action" : "response"];
   return askUntilRead(
     context,
     text(input.prompt),

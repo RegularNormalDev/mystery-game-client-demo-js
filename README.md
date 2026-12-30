@@ -44,14 +44,15 @@ node bin/mystery.ts respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
 
 ## How it uses the engine
 
-Every name below comes from `"mystery-game-engine"`. The client never imports engine files.
+The client imports the engine only as `"mystery-game-engine"`, never its files.
 
-Each `play-*` command is one game session of the engine (D86). `shared/game/client-games.ts` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/game/session-game.ts` plays it:
+Each `play-*` command is one game session of the engine (D86). `core/game-choices.ts` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `core/client-game.ts` plays it and prints nothing; `shared/game/session-game.ts` asks and prints:
 
 ```text
-startGameSession → viewFor → typed line → read (shared/game/read-items.ts) → sendMove
-                                                                              ├─ a view: print what is new
-                                                                              └─ Invalid: print its reason and ask again
+startClientGame → lookAtGame → typed line → read (shared/game/read-items.ts) → sendClientMove
+                                                                                ├─ Accepted: print what is new
+                                                                                ├─ Refused: print the engine's reason and ask again
+                                                                                └─ TooLate: the engine played the turn, print what is new
 ```
 
 A refused move changes nothing in the engine, so asking again is safe. Whenever the game is not over, you must act: the bots never wait.
@@ -66,7 +67,7 @@ In the two whole games, `--position N` chooses your seat, or the engine draws on
 | `play-match`             | The complete game, at your `--position` or a drawn one                                                      |
 
 - `match/moves.ts` reads `guess 1 2 3` as `{ kind: GuessAction, move }`, `answer 1 2 3` as `{ kind: FinalAnswerAction, move }`, and a response as an item or `skip`.
-- `match/match-output.ts` prints each finished turn, with `Hidden` for items you may not know.
+- `match/match-output.ts` prints each finished turn from the events of the core, with `Hidden` for items you may not know.
 - `scenario` and `scale` play the same games with `runScale`, with a ready-made move (`--answer`, `--response`), and print its reports.
 
 The evidence commands use the rules of one action without a game:
@@ -75,31 +76,37 @@ The evidence commands use the rules of one action without a game:
 - `guessing-response/respond.ts`, for `respond`: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
 - `item-collection/partition.ts`, for `partition`: `createSubset`, `partitionItemSet` and `findSubset`.
 
+## Your own app
+
+An app with its own look can play the same games: `src/core/` starts a game, sends the moves and says what happened as data, in a browser or in Node. [`docs/core.md`](docs/core.md) shows how to link it and play.
+
 ## Layout
 
-| Path                       | Contents                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `bin/mystery.ts`           | Program entry                                                                       |
-| `src/program/`             | The entry: menu, shell or single command, and the debug lines                       |
-| `src/menus/`               | The home menu, How to play, and the home Settings (animation, emoji)                |
-| `src/final-answer/`        | `play-final-answer`, `judge`, scenarios                                             |
-| `src/guess/`               | `play-guess`                                                                        |
-| `src/guessing-response/`   | `play-guessing-response`, `respond`, scenarios                                      |
-| `src/match/`               | `play-match`                                                                        |
-| `src/item-collection/`     | `partition`                                                                         |
-| `src/shared/game/`         | Playing an engine session, with the time and randomness it is given                 |
-| `src/shared/view/`         | What a user reads: every sentence (`texts.en.json`), formatting, animation, markers |
-| `src/shared/command-line/` | Reading typed options and named time limits                                         |
-| `src/shared/menu/`         | The arrow-key screens                                                               |
-| `src/shared/terminal/`     | Key and line terminals                                                              |
-| `web/`                     | The browser terminal                                                                |
+| Path                       | Contents                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `bin/mystery.ts`           | Program entry                                                                               |
+| `src/core/`                | Playing a game without printing, for the terminal and for apps (`mystery-game-client/core`) |
+| `src/program/`             | The entry: menu, shell or single command, and the debug lines                               |
+| `src/menus/`               | The home menu, How to play, and the home Settings (animation, emoji)                        |
+| `src/final-answer/`        | `play-final-answer`, `judge`, scenarios                                                     |
+| `src/guess/`               | `play-guess`                                                                                |
+| `src/guessing-response/`   | `play-guessing-response`, `respond`, scenarios                                              |
+| `src/match/`               | `play-match`                                                                                |
+| `src/item-collection/`     | `partition`                                                                                 |
+| `src/shared/game/`         | Playing a game of the core on the terminal: asking, sending and printing                    |
+| `src/shared/view/`         | What a user reads: every sentence (`texts.en.json`), formatting, animation, markers         |
+| `src/shared/command-line/` | Reading typed options and named time limits                                                 |
+| `src/shared/menu/`         | The arrow-key screens                                                                       |
+| `src/shared/terminal/`     | Key and line terminals                                                                      |
+| `web/`                     | The browser terminal                                                                        |
+| `docs/`                    | The guide to play the game in your own app                                                  |
 
 ## Tests
 
 ```sh
 npm test                         # unit tests
 npx playwright install chromium  # once
-npm run test:e2e                 # the CLI and the browser terminal
+npm run test:e2e                 # the CLI, the browser terminal and the core in a browser
 ```
 
 Detailed rules for contributors are in [`CLAUDE.md`](CLAUDE.md).
