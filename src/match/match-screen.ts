@@ -5,6 +5,7 @@ import {
   SEED_FIELD,
   TIME_FIELDS,
 } from "../shared/menu/flow-screen.ts";
+import { matchGameOf, refusalOf } from "../shared/game/client-games.ts";
 import { GAME_SIZE_FIELDS } from "../shared/game/guess-game.ts";
 import { text } from "../shared/view/texts.ts";
 import { playMatch } from "./play-match.ts";
@@ -21,5 +22,6 @@ export const MATCH_SCREEN: FlowScreen = {
     SEED_FIELD,
     DEBUG_FIELD,
   ],
+  refusal: (options) => refusalOf(matchGameOf(options), options.seed ?? 1),
   play: playMatch,
 };

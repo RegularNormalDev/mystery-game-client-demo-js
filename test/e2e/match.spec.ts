@@ -44,7 +44,7 @@ test.describe("match: views", () => {
     expect(start).toContain("2 of them form the Final Answer Set");
     expect(start).not.toMatch(/^Player \d/m);
     expect(complete).not.toContain("Final Answer Set: ");
-    expect(finalAnswers).toContain("Your final answer");
+    expect(finalAnswers).toContain("Your turn (answer <items>)");
     expect(finalAnswers).not.toContain("guess <items>");
   });
 
@@ -74,7 +74,7 @@ test.describe("match: views", () => {
       { args: match("7", "3") },
     ]);
     expect(eliminated).toMatch(/^Player 1 answers 3 9: Eliminated$/m);
-    expect(eliminated).toContain("Your final answer");
+    expect(eliminated).toContain("Your turn (answer <items>)");
     expect(lost).toMatch(/^Player 1 answers 8 4: Lost$/m);
     expect(lost).toContain("Player 2 guesses 4 8. You have to respond.");
     for (const stdout of [eliminated, lost]) {

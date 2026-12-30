@@ -50,6 +50,10 @@ describe("the tutorials keep their seat", () => {
   test("the client guesses at 1, and responds at 2", () => {
     assert.deepEqual(guessGame("ana", sizes).chosenPositions, [1]);
     assert.deepEqual(guessingResponseGame("ana", sizes).chosenPositions, [2]);
+    assert.deepEqual(
+      guessingResponseGame("ana", sizes, 3).chosenPositions,
+      [3],
+    );
   });
 });
 

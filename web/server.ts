@@ -1,8 +1,8 @@
 // Browser terminal for the CLI. Each browser session runs bin/mystery.ts, so
 // Playwright MCP can drive the same client a user uses: the arrow-key menu by
 // default, or the typed shell with ?mode=shell. The page sends raw keys.
-// ?animation=on|off|slow|normal|fast and ?emoji=on|off set MYSTERY_ANIMATION and
-// MYSTERY_EMOJI for that session's CLI; without them,
+// ?animation=on|off|slow|normal|fast, ?emoji=on|off and ?color=on|off set
+// MYSTERY_ANIMATION, MYSTERY_EMOJI and MYSTERY_COLOR for that session's CLI; without them,
 // the server's own environment decides (the end-to-end tests set it off).
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -80,7 +80,7 @@ function variableFrom(
 
 /**
  * Starts the session's CLI in its mode, with MYSTERY_ANIMATION and
- * MYSTERY_EMOJI from ?animation= and ?emoji= when given.
+ * MYSTERY_EMOJI and MYSTERY_COLOR from ?animation=, ?emoji= and ?color= when given.
  */
 function spawnCli(request: IncomingMessage): {
   readonly cli: ChildProcessWithoutNullStreams;
@@ -90,10 +90,12 @@ function spawnCli(request: IncomingMessage): {
   const mode = sessionMode(url);
   const animation = url.searchParams.get("animation");
   const emoji = url.searchParams.get("emoji");
+  const color = url.searchParams.get("color");
   const env = {
     ...process.env,
     ...variableFrom("MYSTERY_ANIMATION", animation, ANIMATION_WORDS),
     ...variableFrom("MYSTERY_EMOJI", emoji, EMOJI_WORDS),
+    ...variableFrom("MYSTERY_COLOR", color, EMOJI_WORDS),
   };
   const args = [CLI_PATH, ...MODE_ARGUMENTS[mode]];
   return { cli: spawn(process.execPath, args, { stdio: "pipe", env }), mode };

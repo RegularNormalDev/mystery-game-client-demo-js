@@ -84,6 +84,7 @@ function runTyping(
       ...process.env,
       MYSTERY_ANIMATION: "off",
       MYSTERY_EMOJI: "off",
+      MYSTERY_COLOR: "off",
     };
     const cli = spawn(process.execPath, [CLI_PATH, ...args], { env });
     let stdout = "";

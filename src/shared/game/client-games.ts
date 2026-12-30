@@ -2,6 +2,11 @@
 // them. The client is the only player of its own; the engine's bots play the
 // other positions.
 import { finalAnswerGame, matchGame } from "../../core/client-core.ts";
+import {
+  isInvalid,
+  validateGameSettings,
+  validateSeed,
+} from "mystery-game-engine";
 import { isForScale } from "../command-line/arguments.ts";
 import type { GameSizes, PlayBlocks } from "../../core/client-core.ts";
 import type {
@@ -11,6 +16,22 @@ import type {
 } from "../command-line/arguments.ts";
 import type { GameSettings, SizesToTry } from "mystery-game-engine";
 import type { TimeAllowance } from "../view/animation.ts";
+
+/**
+ * Why the engine refuses a game, asked before it is played, so a screen can
+ * say it while the settings are still being chosen.
+ *
+ * @example
+ * refusalOf(matchGameOf({ ...defaultOptions(), players: 1 }), 7); // "at least 2 players are needed"
+ *
+ * @returns The engine's reason, or null when it accepts the game and the seed.
+ */
+export function refusalOf(settings: GameSettings, seed: number): string | null {
+  const refused = [validateGameSettings(settings), validateSeed(seed)].find(
+    isInvalid,
+  );
+  return refused === undefined ? null : refused.reason;
+}
 
 /** The one player ID of the client. */
 export const CLIENT_ID = "client";

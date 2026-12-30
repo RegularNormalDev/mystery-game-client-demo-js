@@ -199,7 +199,7 @@ test.describe("final-answer: play", () => {
   test("an invalid answer is asked again, then the match ends with one winner", async () => {
     const { stdout } = await runCli(
       ["play-final-answer", "--seed", "7", "--position", "1"],
-      "1 1 2\n4 5 6\n",
+      "answer 1 1 2\nanswer 4 5 6\n",
     );
     expect(stdout).toContain(
       "Invalid final answer: duplicate item. Try again.",
@@ -211,12 +211,12 @@ test.describe("final-answer: play", () => {
   test("replaying a seed with its Final Answer Set wins", async () => {
     const first = await runCli(
       ["play-final-answer", "--seed", "21", "--position", "1"],
-      "1 2 3\n",
+      "answer 1 2 3\n",
     );
     const correct = firstMatch(first.stdout, /^Final Answer Set: (.+)$/m);
     const second = await runCli(
       ["play-final-answer", "--seed", "21", "--position", "1"],
-      `${correct}\n`,
+      `answer ${correct}\n`,
     );
     expect(second.stdout).toContain(`Player 1 answers ${correct}: Winner`);
     expect(second.stdout).toContain("Winner: player 1");
@@ -233,6 +233,15 @@ const GLOBAL_ITEMS = 10;
 const ANY_SIZE = "1\n1 2\n1 2 3\n";
 const LAST_PLAYER = /is the last player left and wins without answering/;
 
+/** Each line of answers, as the game asks for it: `answer` first. */
+function typed(answers: string): string {
+  return answers
+    .split("\n")
+    .slice(0, -1)
+    .map((line) => `answer ${line}`.trim() + "\n")
+    .join("");
+}
+
 /**
  * @param settings Options after the seed.
  * @param answers Typed lines, each ending with a newline.
@@ -243,7 +252,7 @@ async function playFinalAnswer(
   answers: string,
 ): Promise<string> {
   const args = ["play-final-answer", "--seed", MATCH_SEED, ...settings];
-  return (await runCli(args, answers)).stdout;
+  return (await runCli(args, typed(answers))).stdout;
 }
 
 /**

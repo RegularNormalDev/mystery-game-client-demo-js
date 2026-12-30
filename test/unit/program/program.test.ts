@@ -60,14 +60,14 @@ describe("runProgram", () => {
   });
 
   test("the menu plays a game with arrows and Enter", async () => {
-    // How to play, Final Answer, Play; then Esc back to the home menu, and out.
-    const keys = [DOWN, "\r", "\r", "\r", "4 5 6\r"]
+    // How to play, Final Answer, Enter to start; then Esc back to the home menu, and out.
+    const keys = [DOWN, "\r", DOWN, "\r", "\r", "4 5 6\r"]
       .concat(["\u001b", "\u001b", "\u001b"])
       .join("");
     const { out } = await run(["menu"], keys);
     // The seat is drawn: the bots may finish before the client is asked,
     // so only what every game prints is checked.
-    assert.match(out, /Pick 3 items\. You are player \d of 4\./);
+    assert.match(out, /You are player \d of 4\./);
     assert.match(out, /Repeat: mystery play-final-answer/);
   });
 

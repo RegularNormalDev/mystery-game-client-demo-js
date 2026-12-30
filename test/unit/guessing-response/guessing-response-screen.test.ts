@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { GUESSING_RESPONSE_SCREEN } from "../../../src/guessing-response/guessing-response-screen.ts";
-import { runFlowScreen } from "../../../src/shared/menu/flow-screen.ts";
+import {
+  playFlow,
+  startingValues,
+} from "../../../src/shared/menu/flow-screen.ts";
 import { FakeKeyTerminal } from "../../support/fake-key-terminal.ts";
 import { makeContext } from "../../support/menu-session.ts";
 
@@ -10,26 +13,27 @@ describe("GUESSING_RESPONSE_SCREEN", () => {
   test("offers the settings of the guessing response flow", () => {
     assert.deepEqual(
       GUESSING_RESPONSE_SCREEN.fields.map(({ name }) => name),
-      ["global", "players", "final-answer-set", "player-set", "seed", "debug"],
+      [
+        "global",
+        "players",
+        "final-answer-set",
+        "player-set",
+        "position",
+        "seed",
+        "debug",
+      ],
     );
   });
 
   test("plays a game from the menu with a seed", async () => {
-    const keys = [
-      "down",
-      "enter",
-      "down",
-      "down",
-      "down",
-      "down",
-      "7",
-      "down",
-      "down",
-      "enter",
-      "escape",
-    ];
-    const terminal = new FakeKeyTerminal(keys, ["skip", "1"]);
-    await runFlowScreen(terminal, GUESSING_RESPONSE_SCREEN, { makeContext });
+    const terminal = new FakeKeyTerminal(["enter"], ["skip", "1"]);
+    const values = {
+      ...startingValues(GUESSING_RESPONSE_SCREEN.fields),
+      seed: 7,
+    };
+    await playFlow(terminal, GUESSING_RESPONSE_SCREEN, values, {
+      makeContext,
+    });
     assert.ok(terminal.lines.some((line) => line.startsWith("Shown: ")));
     assert.ok(
       terminal.lines.includes(

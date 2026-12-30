@@ -6,10 +6,12 @@ import {
   EXIT,
   waitForEnter,
   describeValue,
+  noticeLines,
   runMenu,
   runSettings,
 } from "./menu-widget.ts";
 import { randomSeed } from "../game/seed.ts";
+import { settingsBox } from "./settings-box.ts";
 import { TIME_PRESETS, describeTime } from "../command-line/time-presets.ts";
 import { text } from "../view/texts.ts";
 import type { CommandContext } from "../../program/commands.ts";
@@ -18,6 +20,7 @@ import type { KeyTerminal } from "../terminal/key-terminal.ts";
 import type {
   Leave,
   Menu,
+  MenuItem,
   NumberField,
   SettingField,
   SettingValues,
@@ -43,13 +46,21 @@ export type FlowScreen = {
   readonly fields: readonly SettingField<FlowOption>[];
   /** What the flow is, shown above its settings. */
   readonly about?: readonly string[];
+  /** The engine's reason for the settings, or null: asked while they are chosen. */
+  readonly refusal?: (options: CommandOptions) => string | null;
+  /** @returns False when the engine refused the game, which was not played. */
   readonly play: (
     options: CommandOptions,
     context: CommandContext,
-  ) => Promise<void> | void;
+  ) => Promise<boolean>;
 };
 
+/** The line that says why the settings cannot be played, or null. */
+export type Notice = (values: SettingValues) => string | null;
+
 export type Session = {
+  /** Paints an error where a user reads in color; a line stays as it is when left out. */
+  readonly paintError?: ((line: string) => string) | undefined;
   readonly makeContext: (
     seed: number,
     terminal: KeyTerminal,
@@ -156,8 +167,8 @@ export const DEBUG_FIELD: ToggleField<FlowOption> = {
   hint: text("settingHints.debug"),
 };
 
-/** What the user picks on the screen of a flow; "stay" shows it again. */
-type FlowChoice = "play" | "settings" | "stay";
+/** What the user picks on the screen of a flow. */
+type FlowChoice = "play" | "settings";
 
 const SEED_LIMIT = 999999;
 
@@ -176,35 +187,60 @@ export async function runFlowScreen(
   session: Session,
   from?: string,
 ): Promise<Leave> {
-  let values = startingValues(flow);
+  let values = startingValues(flow.fields);
+  const notice = noticeOf(flow, session);
   for (;;) {
-    let choice = await runMenu(terminal, flowMenu(flow, values, from));
-    if (choice === "settings") {
-      ({ values, choice } = await editSettings(terminal, flow, values));
+    const choice = await runMenu(
+      terminal,
+      flowMenu(flow, values, from, notice),
+    );
+    const next = await openChoice(terminal, flow, choice, values, session);
+    if (typeof next === "symbol") {
+      return next;
     }
-    if (choice === "play") {
-      choice = (await playFlow(terminal, flow, values, session)) ?? "stay";
-    }
-    if (typeof choice === "symbol") {
-      return choice;
-    }
+    values = next;
   }
 }
 
-/**
- * @returns Back from the settings returns to the flow menu, so it is no choice at all.
- */
-async function editSettings(
+/** @returns The values to go on with, or BACK or EXIT. */
+async function openChoice(
   terminal: KeyTerminal,
   flow: FlowScreen,
+  choice: FlowChoice | Leave,
   values: SettingValues,
-): Promise<{
-  readonly values: SettingValues;
-  readonly choice: FlowChoice | Leave;
-}> {
-  const edited = await runSettings(terminal, settingsScreen(flow, values));
-  const choice = edited.outcome === BACK ? "stay" : edited.outcome;
-  return { values: edited.values, choice };
+  session: Session,
+): Promise<SettingValues | Leave> {
+  if (typeof choice === "symbol") {
+    return choice;
+  }
+  if (choice === "settings") {
+    return editSettings(terminal, flow, values, noticeOf(flow, session));
+  }
+  return (await playFlow(terminal, flow, values, session)) ?? values;
+}
+
+/**
+ * Shows the settings until the user goes back, which is the only action of
+ * the screen: playing is done from the screen that opened it.
+ *
+ * @example
+ * const next = await editSettings(terminal, flow, values); // values, or EXIT
+ *
+ * @param flow Its title names the screen, and its fields are the settings.
+ * @param notice Says under the settings why they cannot be played.
+ * @returns The values as edited, or EXIT.
+ */
+export async function editSettings(
+  terminal: KeyTerminal,
+  flow: Pick<FlowScreen, "title" | "fields">,
+  values: SettingValues,
+  notice?: Notice,
+): Promise<SettingValues | typeof EXIT> {
+  const edited = await runSettings(
+    terminal,
+    settingsScreen(flow, values, notice),
+  );
+  return edited.outcome === EXIT ? EXIT : edited.values;
 }
 
 /**
@@ -228,54 +264,104 @@ export function formatRepeatCommand(
   return ["mystery", command, ...flags].join(" ");
 }
 
-function startingValues(flow: FlowScreen): SettingValues {
+/** The default of each setting. */
+export function startingValues(
+  fields: readonly SettingField<FlowOption>[],
+): SettingValues {
   const defaults = defaultOptions();
-  return Object.fromEntries(
-    flow.fields.map(({ name }) => [name, defaults[name]]),
-  );
+  return Object.fromEntries(fields.map(({ name }) => [name, defaults[name]]));
+}
+
+/** What the flow is, parted from the settings by a blank line. */
+function aboutOf({ about }: FlowScreen): readonly string[] {
+  return about === undefined ? [] : [...about, ""];
 }
 
 function flowMenu(
   flow: FlowScreen,
   values: SettingValues,
   from: string | undefined,
+  notice: Notice,
 ): Menu<FlowChoice | Leave> {
-  const about = flow.about === undefined ? [] : [...flow.about, ""];
-  const back =
-    from === undefined
-      ? text("menu.backToMain")
-      : text("menu.backTo", { title: from });
   return {
     title: flow.title,
-    details: [...about, summarize(flow, values)],
-    items: [
-      { label: text("menu.play"), value: "play" },
-      { label: text("menu.settings"), value: "settings" },
-      { label: back, value: BACK },
+    details: [
+      ...aboutOf(flow),
+      ...summarize(flow.fields, values),
+      ...noticeLines(notice(values)),
     ],
+    items: [readyItem(), ...otherItems(from)],
   };
 }
 
-function summarize(flow: FlowScreen, values: SettingValues): string {
-  return flow.fields
-    .map(
-      (field) => `${field.label} ${describeValue(field, values[field.name])}`,
-    )
-    .join(" · ");
+function otherItems(
+  from: string | undefined,
+): readonly MenuItem<FlowChoice | Leave>[] {
+  const back = from === undefined ? "menu.backToMain" : "menu.backTo";
+  return [
+    { label: text("menu.settings"), value: "settings" },
+    { label: text(back, { title: from }), value: BACK },
+  ];
+}
+
+function readyItem(): MenuItem<FlowChoice> {
+  return {
+    label: text("menu.ready"),
+    value: "play",
+    hint: text("menu.playWithSettings"),
+  };
+}
+
+/**
+ * The current settings as a box.
+ *
+ * @example
+ * summarize(flow.fields, values); // ["┌─ Game ───…", "│ Global Item Set  10 │", …]
+ */
+export function summarize(
+  fields: readonly SettingField<FlowOption>[],
+  values: SettingValues,
+): readonly string[] {
+  return settingsBox(
+    fields.map((field) => ({
+      name: field.name,
+      label: field.label,
+      value: describeValue(field, values[field.name]),
+    })),
+  );
 }
 
 function settingsScreen(
-  flow: FlowScreen,
+  flow: Pick<FlowScreen, "title" | "fields">,
   values: SettingValues,
-): SettingsScreen<FlowChoice | Leave> {
+  notice?: Notice,
+): SettingsScreen<Leave> {
   return {
+    ...(notice === undefined ? {} : { notice }),
     title: text("menu.settingsTitle", { title: flow.title }),
     fields: flow.fields,
     actions: [
-      { label: text("menu.playWithSettings"), value: "play" },
       { label: text("menu.backTo", { title: flow.title }), value: BACK },
     ],
     values,
+  };
+}
+
+/**
+ * What the engine says of the settings as they are now, as one error line.
+ * The seed is only checked when it is set: a drawn one is always valid.
+ *
+ * @example
+ * noticeOf(MATCH_SCREEN, session)({ players: 1 }); // "Cannot play: at least 2 players are needed"
+ */
+export function noticeOf(
+  flow: Pick<FlowScreen, "refusal">,
+  session: Pick<Session, "paintError">,
+): Notice {
+  const paint = session.paintError ?? ((line: string) => line);
+  return (values) => {
+    const reason = flow.refusal?.(optionsOf(values, () => 1)) ?? null;
+    return reason === null ? null : paint(text("play.cannotPlay", { reason }));
   };
 }
 
@@ -284,10 +370,14 @@ function settingsScreen(
  * repeated. Then it waits, so the user can read the end, before the menu
  * comes back.
  *
+ * A game that was refused prints only why, with no Repeat line: there is
+ * nothing to repeat. The screen still waits for Enter, so the reason is read
+ * before the menu is drawn again.
+ *
  * @returns EXIT on Ctrl+C; null when the flow
  *   screen comes back.
  */
-async function playFlow(
+export async function playFlow(
   terminal: KeyTerminal,
   flow: FlowScreen,
   values: SettingValues,
@@ -296,10 +386,21 @@ async function playFlow(
   const options = optionsOf(values);
   const { seed, debug } = options;
   terminal.print("");
-  await flow.play(options, session.makeContext(seed, terminal, debug));
+  const context = session.makeContext(seed, terminal, debug);
+  const played = await flow.play(options, context);
   terminal.print("");
+  if (!played) {
+    return waitToReturn(terminal);
+  }
   terminal.print(text("menu.repeat", { command: repeatOf(flow, options) }));
   terminal.print("");
+  return waitToReturn(terminal);
+}
+
+/** Holds the screen until Enter, so the end or the reason can be read. */
+async function waitToReturn(
+  terminal: KeyTerminal,
+): Promise<typeof EXIT | null> {
   const after = await waitForEnter(terminal);
   terminal.print("");
   return after === EXIT ? EXIT : null;
@@ -308,6 +409,7 @@ async function playFlow(
 /** The options of the command, with the settings that the screen offers. */
 function optionsOf(
   values: SettingValues,
+  drawSeed: () => number = () => randomSeed(SEED_LIMIT),
 ): CommandOptions & { readonly seed: number } {
   return {
     ...defaultOptions(),
@@ -315,7 +417,7 @@ function optionsOf(
     position: numberIn(values, "position"),
     "turn-time": numberIn(values, "turn-time"),
     "response-time": numberIn(values, "response-time"),
-    seed: numberIn(values, "seed") ?? randomSeed(SEED_LIMIT),
+    seed: numberIn(values, "seed") ?? drawSeed(),
     debug: values.debug === true,
   };
 }

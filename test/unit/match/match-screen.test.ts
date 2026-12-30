@@ -26,16 +26,31 @@ describe("MATCH_SCREEN", () => {
     );
   });
 
+  test("says why the engine would refuse a game, once the sizes break a rule", async () => {
+    // Settings > Global Item Set typed 2 > Esc
+    const terminal = new FakeKeyTerminal([
+      "down",
+      "enter",
+      "2",
+      "escape",
+      "escape",
+    ]);
+    await runFlowScreen(terminal, MATCH_SCREEN, { makeContext });
+    const last = itemAt(terminal.frames, terminal.frames.length - 1);
+    assert.ok(last.some((line) => line.startsWith("Cannot play: ")));
+  });
+
   test("an empty position is random, and an empty time limit is off", async () => {
     const terminal = new FakeKeyTerminal(["escape"], []);
     await runFlowScreen(terminal, MATCH_SCREEN, { makeContext });
-    const summary = itemAt(terminal.frames, 0).find((line) =>
-      line.includes("Position"),
+    const box = itemAt(terminal.frames, 0).filter((line) =>
+      line.startsWith("│"),
     );
-    assert.match(
-      summary ?? "",
-      /Position random · Turn time off · no limit · Response time off · no limit/,
-    );
+    const row = (label: string) =>
+      box.find((line) => line.includes(label)) ?? "";
+    assert.match(row("Position"), /Position +random/);
+    assert.match(row("Turn time"), /Turn time +off · no limit/);
+    assert.match(row("Response time"), /Response time +off · no limit/);
   });
 
   test("plays a match from the menu", async () => {

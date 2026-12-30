@@ -64,6 +64,12 @@ export function finalAnswerGame(
   return withBlocks({ ...sizedGame(playerId, sizes), mainActions }, blocks);
 }
 
+/** The position that guesses first, and the only one of the guess tutorial. */
+export const GUESSER_POSITION = 1;
+
+/** The first to respond to the guess of position 1: the default seat. */
+export const FIRST_RESPONDER_POSITION = 2;
+
 /**
  * A tutorial of the guess: the person guesses at position 1.
  *
@@ -76,23 +82,27 @@ export function guessGame(
   playerId: string,
   sizes: GameSizes | null,
 ): GameSettings {
-  return guessTutorial(playerId, sizes, 1);
+  return guessTutorial(playerId, sizes, GUESSER_POSITION);
 }
 
 /**
  * A tutorial of the guessing response: a bot guesses at position 1, and the
- * person is the first to respond, at 2.
+ * person responds, by default as the first, at 2.
  *
  * @example
  * guessingResponseGame("ana", sizes).chosenPositions; // [2]
+ * guessingResponseGame("ana", sizes, 3).chosenPositions; // [3]
  *
  * @param sizes Null when a scale run sets them.
+ * @param position The person's, 2 or more: position 1 is the guess. The
+ *   engine refuses one that does not fit.
  */
 export function guessingResponseGame(
   playerId: string,
   sizes: GameSizes | null,
+  position: number = FIRST_RESPONDER_POSITION,
 ): GameSettings {
-  return guessTutorial(playerId, sizes, 2);
+  return guessTutorial(playerId, sizes, position);
 }
 
 /**

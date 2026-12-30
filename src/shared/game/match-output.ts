@@ -1,19 +1,20 @@
 // Plain-text formatting of a match's turns, from the events of the core.
-import { Hidden, TurnEventType } from "../core/client-core.ts";
+import { Hidden, TurnEventType } from "../../core/client-core.ts";
 import type {
   AnsweredEvent,
   GameFacts,
   GuessedEvent,
   ShownItem,
   TurnEvent,
-} from "../core/client-core.ts";
+} from "../../core/client-core.ts";
 
 import { FinalAnswerOutcome } from "mystery-game-engine";
-import { formatItems } from "../shared/view/formatting.ts";
-import { outOfTimeLine } from "../shared/game/session-game.ts";
-import { guessSteps, verdictStep } from "../shared/game/turn-report.ts";
-import { text } from "../shared/view/texts.ts";
-import type { TurnReport } from "../shared/game/turn-report.ts";
+import { formatItems } from "../view/formatting.ts";
+import { outOfTimeLine } from "./session-game.ts";
+import { guessSteps, verdictStep } from "./turn-report.ts";
+import { text } from "../view/texts.ts";
+import type { TurnReport } from "./turn-report.ts";
+import type { ShownRow } from "../menu/game-box.ts";
 
 /**
  * One turn, as the player who looks at it may know it: its line, and with
@@ -111,4 +112,23 @@ export function formatShownToYou(
   return shown.map(({ item, position }) =>
     text("match.shownBy", { item, position }),
   );
+}
+
+/**
+ * What shownToYou says, by player: who showed which items, in the order of
+ * the positions.
+ *
+ * @example
+ * shownByPlayer(facts.shownToYou); // [{ position: 2, items: [4, 7] }, { position: 3, items: [1] }]
+ */
+export function shownByPlayer(
+  shown: readonly ShownItem[],
+): readonly ShownRow[] {
+  const byPosition = new Map<number, number[]>();
+  for (const { item, position } of shown) {
+    byPosition.set(position, [...(byPosition.get(position) ?? []), item]);
+  }
+  return [...byPosition]
+    .map(([position, items]) => ({ position, items }))
+    .sort((a, b) => a.position - b.position);
 }

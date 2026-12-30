@@ -1,9 +1,11 @@
 // Paces the output of a game, so a user can follow it: a pause before
 // each paragraph of turns, and lines typed out. Its speed is a setting of the
 // home menu; it is off on pipes and in most tests. See CLAUDE.md, "Entry".
+import { COLORS, NO_COLORS } from "./colors.ts";
 import { EMOJI_MARKERS, PLAIN_MARKERS, SPINNER_FRAMES } from "./markers.ts";
 import { text } from "./texts.ts";
 import type { Terminal } from "../../program/commands.ts";
+import type { Palette } from "./colors.ts";
 import type { Markers } from "./markers.ts";
 
 const TURN_PAUSE_MS = 500;
@@ -27,6 +29,7 @@ type Pace = {
   readonly speed: number;
   readonly sleep: (ms: number) => Promise<void>;
   readonly markers: Markers;
+  readonly colors: Palette;
 };
 
 /** One line of a revealed turn, such as a response to a guess. */
@@ -59,6 +62,8 @@ export type Animation = {
    */
   readonly lists: boolean;
   readonly markers: Markers;
+  /** How errors and warnings are painted; plain unless a user reads in color. */
+  readonly colors: Palette;
   /** Waits before a paragraph. */
   readonly pause: () => Promise<void>;
   /** Prints one line, typed out when enabled. */
@@ -87,13 +92,22 @@ export type Animation = {
 
 /** The animation a user reads at the chosen speed: still when it is off. */
 function animationFor(
-  { speed, emoji }: { readonly speed: number; readonly emoji: boolean },
+  {
+    speed,
+    emoji,
+    color,
+  }: {
+    readonly speed: number;
+    readonly emoji: boolean;
+    readonly color: boolean;
+  },
   sleep: (ms: number) => Promise<void>,
 ): Animation {
   const markers = emoji ? EMOJI_MARKERS : PLAIN_MARKERS;
+  const colors = color ? COLORS : NO_COLORS;
   return speed === 0
-    ? stillAnimation(markers)
-    : createAnimation({ speed, sleep, markers });
+    ? stillAnimation(markers, colors)
+    : createAnimation({ speed, sleep, markers, colors });
 }
 
 /** Each speed, with its name in MYSTERY_ANIMATION and the key of its words. */
@@ -117,7 +131,11 @@ const realSleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Nothing moves or waits, and each turn is one line: pipes, scripts, tests. */
-export const NO_ANIMATION: Animation = stillOutput(PLAIN_MARKERS, false);
+export const NO_ANIMATION: Animation = stillOutput(
+  PLAIN_MARKERS,
+  NO_COLORS,
+  false,
+);
 
 /**
  * Animation off on a terminal a user reads: the turns are listed with
@@ -126,15 +144,23 @@ export const NO_ANIMATION: Animation = stillOutput(PLAIN_MARKERS, false);
  * @example
  * stillAnimation(EMOJI_MARKERS).lists; // true
  */
-export function stillAnimation(markers: Markers): Animation {
-  return stillOutput(markers, true);
+export function stillAnimation(
+  markers: Markers,
+  colors: Palette = NO_COLORS,
+): Animation {
+  return stillOutput(markers, colors, true);
 }
 
-function stillOutput(markers: Markers, lists: boolean): Animation {
+function stillOutput(
+  markers: Markers,
+  colors: Palette,
+  lists: boolean,
+): Animation {
   return Object.freeze({
     enabled: false,
     lists,
     markers,
+    colors,
     pause: async () => {},
     typeLine: async (terminal, line) => terminal.print(line),
     decide: async (terminal, deciding, head) => terminal.print(head),
@@ -180,19 +206,21 @@ export function createAnimation({
   speed,
   sleep = realSleep,
   markers = EMOJI_MARKERS,
+  colors = NO_COLORS,
 }: PaceOptions): Animation {
   if (speed === 0) {
     return NO_ANIMATION;
   }
-  return movingAnimation({ speed, sleep, markers });
+  return movingAnimation({ speed, sleep, markers, colors });
 }
 
 function movingAnimation(pace: Pace): Animation {
-  const { speed, sleep, markers } = pace;
+  const { speed, sleep, markers, colors } = pace;
   return Object.freeze({
     enabled: true,
     lists: true,
     markers,
+    colors,
     pause: () => sleep(TURN_PAUSE_MS * speed),
     typeLine: (terminal, line) => typeOut(terminal, line, speed, sleep),
     reveal: (terminal, step) => reveal(terminal, step, pace),
@@ -281,6 +309,8 @@ async function spin(
 type SettingOptions = {
   /** On by default; off uses the plain markers. */
   readonly emoji?: boolean;
+  /** On by default; off paints nothing. */
+  readonly color?: boolean;
   readonly sleep?: Pace["sleep"];
 };
 
@@ -289,6 +319,8 @@ export type AnimationSetting = {
   readonly setSpeed: (speed: number) => void;
   readonly emoji: () => boolean;
   readonly setEmoji: (on: boolean) => void;
+  readonly color: () => boolean;
+  readonly setColor: (on: boolean) => void;
   readonly current: () => Animation;
 };
 
@@ -302,9 +334,9 @@ export type AnimationSetting = {
  */
 export function createAnimationSetting(
   speed: number,
-  { emoji = true, sleep = realSleep }: SettingOptions = {},
+  { emoji = true, color = true, sleep = realSleep }: SettingOptions = {},
 ): AnimationSetting {
-  let chosen = { speed, emoji };
+  let chosen = { speed, emoji, color };
   let animation = animationFor(chosen, sleep);
   const change = (next: Partial<typeof chosen>) => {
     chosen = { ...chosen, ...next };
@@ -315,6 +347,8 @@ export function createAnimationSetting(
     setSpeed: (next) => change({ speed: next }),
     emoji: () => chosen.emoji,
     setEmoji: (on) => change({ emoji: on }),
+    color: () => chosen.color,
+    setColor: (on) => change({ color: on }),
     current: () => animation,
   };
 }

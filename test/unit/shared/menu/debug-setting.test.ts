@@ -13,11 +13,11 @@ import type { KeyTerminal } from "../../../../src/shared/terminal/key-terminal.t
 
 const screens = [FINAL_ANSWER_SCREEN, GUESSING_RESPONSE_SCREEN, GUESS_SCREEN];
 
-/** Opens Settings, goes to the last field (up past the actions) and presses keys. */
+/** Opens Settings, goes to the last field and presses keys, then plays. */
 async function playWithDebug(screen: FlowScreen, ...keys: readonly Key[]) {
   const toDebug = Array<Key>(screen.fields.length - 1).fill("down");
   const terminal = new FakeKeyTerminal(
-    ["down", "enter", ...toDebug, ...keys, "down", "enter", "escape"],
+    ["down", "enter", ...toDebug, ...keys, "escape", "enter", "escape"],
     [],
   );
   const asked: boolean[] = [];
