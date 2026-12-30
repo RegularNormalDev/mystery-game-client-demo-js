@@ -1,5 +1,6 @@
 // Runs the client: one command from the command line, or the interactive
 // shell when no command is given.
+import { COLORS, NO_COLORS } from "../shared/view/colors.ts";
 import {
   parseCommandLine,
   splitLine,
@@ -245,6 +246,8 @@ function menuSession(
     makeContext: (seed, _terminal, debug) =>
       commandContext(terminal, { seed, debug }, writeError),
     runTypedShell: () => runShell(terminal, writeError, { fromMenu: true }),
+    paintError: (line) =>
+      (terminal.animation.color() ? COLORS : NO_COLORS).error(line),
     animation: terminal.animation,
   };
 }
@@ -252,8 +255,9 @@ function menuSession(
 /**
  * The key terminal draws the lines itself, so it can animate them: there,
  * at the speed MYSTERY_ANIMATION names (off, slow, normal, fast; Normal when
- * left out), with emoji unless MYSTERY_EMOJI is "off"; the home menu's
- * Settings change both. A plain pipe never is.
+ * left out), with emoji unless MYSTERY_EMOJI is "off", and with color unless
+ * MYSTERY_COLOR is "off" or NO_COLOR is set; the home menu's Settings change
+ * all three. A plain pipe never is.
  */
 function openKeyTerminal({
   input,
@@ -264,6 +268,7 @@ function openKeyTerminal({
     ...createKeyTerminal(input, output),
     animation: createAnimationSetting(speedOf(env.MYSTERY_ANIMATION), {
       emoji: env.MYSTERY_EMOJI !== "off",
+      color: env.MYSTERY_COLOR !== "off" && (env.NO_COLOR ?? "") === "",
     }),
   };
 }

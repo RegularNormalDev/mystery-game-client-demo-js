@@ -10,27 +10,27 @@ import {
 import type {
   AnsweredEvent,
   GameFacts,
+  GameSettings,
   TurnEvent,
 } from "../core/client-core.ts";
+import type { SetSizes } from "mystery-game-engine";
 
 import { finalAnswerGameOf } from "../shared/game/client-games.ts";
 import { formatItems } from "../shared/view/formatting.ts";
-import { mainMoveReader } from "../shared/game/read-items.ts";
+import { actionReader } from "../shared/game/read-items.ts";
+import { playGuided } from "../shared/game/guided-play.ts";
+import type { GuidedGame } from "../shared/game/guided-play.ts";
+import { exampleItems, welcomeMystery } from "../shared/game/introduction.ts";
 import {
   askUntilRead,
-  newTurnPrinter,
   outOfTimeLine,
-  playGame,
-  printGlobalItemSet,
   reportWinner,
-  startGame,
 } from "../shared/game/session-game.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { verdictStep } from "../shared/game/turn-report.ts";
 import { text } from "../shared/view/texts.ts";
-import type { CommandContext, Terminal } from "../program/commands.ts";
+import type { CommandContext } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
-import type { GamePlay } from "../shared/game/session-game.ts";
 import type { TurnReport } from "../shared/game/turn-report.ts";
 import type { Timer } from "../shared/terminal/key-terminal.ts";
 
@@ -42,53 +42,53 @@ import type { Timer } from "../shared/terminal/key-terminal.ts";
 export async function playFinalAnswerMatch(
   options: CommandOptions,
   context: CommandContext,
-): Promise<void> {
-  const { terminal } = context;
+): Promise<boolean> {
   const allowance = context.animation.allowance(options.players);
-  const game = startGame(finalAnswerGameOf(options, allowance), context);
-  if (game === null) {
-    return;
-  }
-  const end = await playGame(game, context, finalAnswerPlay(context));
-  if (end === null) {
-    terminal.print(text("finalAnswer.noAnswer"));
-    return;
-  }
-  await reportWinner(end.facts, context);
+  const settings = finalAnswerGameOf(options, allowance);
+  return playGuided(finalAnswerOf(settings, context), context);
 }
 
-function finalAnswerPlay(context: CommandContext): GamePlay {
-  const { terminal } = context;
+function finalAnswerOf(
+  settings: GameSettings,
+  context: CommandContext,
+): GuidedGame {
   return {
-    askMove: (_facts, timer) => askForAnswer(terminal, timer),
-    showUpdate: newTurnPrinter(
-      context,
-      (facts) => announceGame(facts, terminal),
-      reportAnswer,
-    ).showUpdate,
-    remind: (facts) => printGlobalItemSet(facts, terminal),
-    invalidKey: "finalAnswer.invalid",
+    settings,
+    welcome: welcomeLines,
+    guidance: {
+      askMove: (_facts, timer) => askForAnswer(context, timer),
+      invalidKey: "finalAnswer.invalid",
+      remindShown: false,
+      reportTurn: reportAnswer,
+    },
+    stoppedKey: "finalAnswer.noAnswer",
+    finish: ({ facts }, context) => reportWinner(facts, context),
   };
 }
 
-/** Null when input ended, TIME_UP when the countdown ran out. */
-function askForAnswer(terminal: Terminal, timer?: Timer): Promise<unknown> {
-  return askUntilRead(
-    terminal,
-    "finalAnswer.prompt",
-    "play.notNumbers",
-    mainMoveReader(FinalAnswerAction),
-    timer,
-  );
+/** The mystery, and how to give the Final Answer. */
+function welcomeLines(sizes: SetSizes): readonly string[] {
+  const size = sizes.finalAnswerSetSize;
+  return [
+    welcomeMystery(sizes),
+    ...text("finalAnswer.welcome", {
+      size,
+      example: exampleItems(size),
+    }).split("\n"),
+  ];
 }
 
-function announceGame(facts: GameFacts, terminal: Terminal): void {
-  terminal.print(
-    text("finalAnswer.pick", {
-      size: facts.finalAnswerSetSize,
-      position: facts.position,
-      players: facts.players.length,
-    }),
+/** Null when input ended, TIME_UP when the countdown ran out. */
+function askForAnswer(
+  context: CommandContext,
+  timer?: Timer,
+): Promise<unknown> {
+  return askUntilRead(
+    context,
+    text("finalAnswer.prompt"),
+    text("finalAnswer.notAnAnswer"),
+    actionReader(FinalAnswerAction),
+    timer,
   );
 }
 

@@ -56,8 +56,8 @@
         const transcript = document.getElementById("transcript");
         const search = new URLSearchParams(location.search);
         const mode = search.get("mode") === "shell" ? "shell" : "menu";
-        // ?animation= and ?emoji= are passed on; without them the server decides.
-        const display = ["animation", "emoji"]
+        // ?animation=, ?emoji= and ?color= are passed on; without them the server decides.
+        const display = ["animation", "emoji", "color"]
           .filter((name) => search.has(name))
           .map((name) => `&${name}=${search.get(name)}`)
           .join("");

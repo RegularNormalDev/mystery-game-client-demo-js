@@ -140,18 +140,18 @@ test.describe("menu", () => {
   });
 
   test("How to play, Final Answer, Play plays a final answer match with a repeat command", async () => {
-    // How to play > Final Answer > Settings > Position (three rows down) 1 >
-    // Esc > Play: on a drawn seat the bots may finish before you answer.
-    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}${DOWN}1\u001b\r4 5 6\r\u001b\u001b\u001b`;
+    // How to play > Settings > Position (four rows down) 1 > Esc > Final
+    // Answer > Enter to start: on a drawn seat the bots may finish first.
+    const keys = `${DOWN}\r\r${DOWN.repeat(4)}1\u001b${DOWN}\r\ranswer 4 5 6\r\u001b\u001b\u001b`;
     const { stdout } = await runCli(["menu"], keys);
-    expect(stdout).toContain("Your final answer");
+    expect(stdout).toContain("Your turn (answer <items>)");
     expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
     expect(stdout).toMatch(/Repeat: mystery play-final-answer --global 10/);
   });
 
   test("an invalid size reaches the engine and shows its reason", async () => {
-    // How to play > Final Answer > Settings > Players (two rows down) typed 1 > Esc > Play
-    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}1\u001b\r\u001b\u001b\u001b`;
+    // How to play > Settings > Players (one row down) typed 1 > Esc > Final Answer
+    const keys = `${DOWN}\r\r${DOWN}1\u001b${DOWN}\r\r\u001b\u001b`;
     const { stdout } = await runCli(["menu"], keys);
     expect(stdout).toContain("Cannot play: at least 2 players are needed");
   });
@@ -159,7 +159,8 @@ test.describe("menu", () => {
   test("a menu game repeats with the printed command", async () => {
     const first = await runCli(
       ["menu"],
-      `${DOWN}\r${DOWN}${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b\u001b`,
+      // How to play > Settings > Seed (five rows down) 7 > Esc > Guessing Response > start
+      `${DOWN}\r\r${DOWN.repeat(5)}7\u001b${DOWN.repeat(3)}\r\r1\r\u001b\u001b\u001b\u001b`,
     );
     const repeat = firstMatch(first.stdout, /^Repeat: mystery (.+)$/m);
     expect(repeat).toContain("--seed 7");
@@ -192,7 +193,7 @@ test.describe("menu", () => {
 
 test("play-guess asks again for a refused guess", async () => {
   const args = ["play-guess", "--seed", "4"];
-  const { stdout, code } = await runCli(args, "1 1 2\n1 2 3\n");
+  const { stdout, code } = await runCli(args, "guess 1 1 2\nguess 1 2 3\n");
   expect(stdout).toContain("Invalid guess: duplicate item. Try again.");
   expect(stdout).toContain("Shown: ");
   expect(code).toBe(0);

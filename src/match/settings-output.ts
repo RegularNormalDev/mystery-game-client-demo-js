@@ -16,6 +16,7 @@ import type {
 } from "mystery-game-engine";
 import { matchGameOf } from "../shared/game/client-games.ts";
 import { describeTime } from "../shared/command-line/time-presets.ts";
+import { printError } from "../shared/view/colors.ts";
 import { text } from "../shared/view/texts.ts";
 import type { CommandContext } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
@@ -33,13 +34,14 @@ const ACTION_NAMES = new Map<MainActionKind, string>([
  */
 export function showGameSettings(
   options: CommandOptions,
-  { terminal }: CommandContext,
+  context: CommandContext,
 ): number | undefined {
+  const { terminal } = context;
   const settings = matchGameOf(options);
   terminal.print(formatGameSettings(settings).join("\n"));
   const check = validateGameSettings(settings);
   if (isInvalid(check)) {
-    terminal.print(text("play.cannotPlay", { reason: check.reason }));
+    printError(context, text("play.cannotPlay", { reason: check.reason }));
     return 1;
   }
   terminal.print(text("settings.valid"));

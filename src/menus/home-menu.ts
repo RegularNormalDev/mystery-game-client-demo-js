@@ -14,6 +14,7 @@ import type { Animation, AnimationSetting } from "../shared/view/animation.ts";
 
 export type MenuSession = {
   readonly makeContext: Session["makeContext"];
+  readonly paintError?: Session["paintError"];
   /** Opens the typed command line. */
   readonly runTypedShell: () => Promise<"exit" | "back">;
   /** The speed the home Settings change, for the whole run. */

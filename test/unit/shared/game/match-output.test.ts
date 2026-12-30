@@ -3,12 +3,16 @@ import { describe, test } from "node:test";
 
 import { Hidden } from "mystery-game-engine";
 
-import { eventsOfTurn, itemsShownTo } from "../../../src/core/turn-events.ts";
+import {
+  eventsOfTurn,
+  itemsShownTo,
+} from "../../../../src/core/turn-events.ts";
 import {
   formatShownToYou,
   reportTurn,
-} from "../../../src/match/match-output.ts";
-import { guessTurn } from "../../support/guess-turn.ts";
+  shownByPlayer,
+} from "../../../../src/shared/game/match-output.ts";
+import { guessTurn } from "../../../support/guess-turn.ts";
 import type { GuessOutcome, PlayedTurn } from "mystery-game-engine";
 
 /** The line of a finished turn, as player 1 sees it. */
@@ -74,5 +78,23 @@ describe("what was shown to the client", () => {
       outcome: "OutOfTime",
     };
     assert.deepEqual(shownAfter([guessBy(3, 2, Hidden), lost]), []);
+  });
+
+  test("by player: each item once, in the order of the positions", () => {
+    const turns = [
+      guessBy(2, 4, 7),
+      guessBy(2, 3, 1),
+      guessBy(2, 4, 5),
+      guessBy(2, 4, 7),
+      guessBy(2, null, null),
+      guessBy(3, 1, 9),
+    ];
+    const shown = (played: readonly PlayedTurn[]) =>
+      itemsShownTo({ position: 2, playedTurns: played });
+    assert.deepEqual(shownByPlayer(shown(turns)), [
+      { position: 3, items: [1] },
+      { position: 4, items: [7, 5] },
+    ]);
+    assert.deepEqual(shownByPlayer(shown([])), []);
   });
 });

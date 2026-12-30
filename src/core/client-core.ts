@@ -4,6 +4,8 @@
 
 // The games to start.
 export {
+  FIRST_RESPONDER_POSITION,
+  GUESSER_POSITION,
   finalAnswerGame,
   guessGame,
   guessingResponseGame,

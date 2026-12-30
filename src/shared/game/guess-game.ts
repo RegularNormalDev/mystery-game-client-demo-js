@@ -2,7 +2,6 @@
 // is printed about the guess and its responses, from what the engine shows.
 import { Hidden, TurnEventType } from "../../core/client-core.ts";
 import type {
-  GameFacts,
   GameUpdate,
   ShowedEvent,
   TurnEvent,
@@ -15,13 +14,13 @@ import {
   GLOBAL_FIELD,
   PLAYER_SET_FIELD,
   PLAYERS_FIELD,
+  POSITION_FIELD,
   SEED_FIELD,
 } from "../menu/flow-screen.ts";
-import { guessSteps, printParagraph } from "./turn-report.ts";
-import type { TurnReport } from "./turn-report.ts";
+import { printParagraph } from "./turn-report.ts";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
-import type { CommandContext, Terminal } from "../../program/commands.ts";
+import type { CommandContext } from "../../program/commands.ts";
 import { entryAt } from "../entry-at.ts";
 import { revealed } from "./session-game.ts";
 
@@ -39,51 +38,16 @@ export const GAME_SIZE_FIELDS = [
   PLAYER_SET_FIELD,
 ];
 
-/** The menu settings of a flow with a guess. */
-export const GUESS_GAME_FIELDS = [...GAME_SIZE_FIELDS, SEED_FIELD, DEBUG_FIELD];
-
 /**
- * Prints the Global Item Set and the client's own set, the only one they see.
- *
- * @example
- * announceOwnSet(facts, terminal);
+ * The settings the three practices share in How to play. A seat that does
+ * not fit a practice is refused by it.
  */
-export function announceOwnSet(facts: GameFacts, terminal: Terminal): void {
-  const all = formatItems(facts.globalItemSet);
-  terminal.print(text("play.globalItemSet", { items: all }));
-  terminal.print(
-    text("play.youArePlayer", {
-      position: facts.position,
-      players: facts.players.length,
-      own: formatItems(facts.playerSet),
-    }),
-  );
-}
-
-/**
- * Who skipped, and who showed what, in the order they responded, as the
- * client may know it.
- *
- * @example
- * formatResponses([{ type: "Skipped", position: 2 }, { type: "Showed", position: 3, item: 7 }]);
- * // ["Player 2 skips", "Player 3 shows 7"]
- */
-export function formatResponses(
-  events: readonly TurnEvent[],
-): readonly string[] {
-  return events.flatMap((event) => {
-    if (event.type === TurnEventType.Skipped) {
-      return [text("play.playerSkips", { position: event.position })];
-    }
-    return event.type === TurnEventType.Showed ? [formatShowed(event)] : [];
-  });
-}
-
-function formatShowed({ position, item }: ShowedEvent): string {
-  return item === Hidden
-    ? text("guessingResponse.playerShowsHidden", { position })
-    : text("play.playerShows", { position, item });
-}
+export const TUTORIAL_FIELDS = [
+  ...GAME_SIZE_FIELDS,
+  POSITION_FIELD,
+  SEED_FIELD,
+  DEBUG_FIELD,
+];
 
 /**
  * What is to be guessed, what each player holds and what was not distributed.
@@ -146,21 +110,6 @@ export function formatShown(
     return text("guessingResponse.shownHidden", { player: shownBy });
   }
   return text("play.shown", { item: shownItem, player: shownBy });
-}
-
-/**
- * The one turn of a tutorial, without a head: the client knows the guess
- * already.
- *
- * @example
- * reportResponses(events, facts).line; // "Player 2 skips\nPlayer 3 shows 7"
- */
-export function reportResponses(
-  events: readonly TurnEvent[],
-  { position }: GameFacts,
-): TurnReport {
-  const line = formatResponses(events).join("\n");
-  return { line, head: null, steps: guessSteps(events, position) };
 }
 
 /**

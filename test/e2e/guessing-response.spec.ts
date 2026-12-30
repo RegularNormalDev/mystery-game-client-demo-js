@@ -191,7 +191,7 @@ test.describe("guessing-response: hidden item", () => {
       ["play-guessing-response", "--seed", "5"],
       "skip\n",
     );
-    expect(stdout).toContain("Player 3 shows an item");
+    expect(stdout).toContain("player 3 shows an item");
     expect(stdout).toContain("Shown: a hidden item by player 3");
   });
 });

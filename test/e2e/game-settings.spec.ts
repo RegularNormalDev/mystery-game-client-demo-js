@@ -88,8 +88,8 @@ test.describe("game-settings: settings", () => {
 test.describe("game-settings: tutorials", () => {
   test("V2 V6 a game of only Final Answers, and the guess tutorial at position 1 and 2, are valid", async () => {
     const [finalAnswers, guess, atTwo] = await playGames([
-      { args: ["play-final-answer", "--seed", "7"], input: "4 5 6\n" },
-      { args: ["play-guess", "--seed", "7"], input: "1 2 3\n" },
+      { args: ["play-final-answer", "--seed", "7"], input: "answer 4 5 6\n" },
+      { args: ["play-guess", "--seed", "7"], input: "guess 1 2 3\n" },
       { args: ["play-guessing-response", "--seed", "7"], input: "skip\n" },
     ]);
     expect(finalAnswers).toMatch(/^Winner: player \d$/m);

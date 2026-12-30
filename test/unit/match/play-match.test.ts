@@ -7,7 +7,12 @@ import type { CommandOptions } from "../../../src/shared/command-line/arguments.
 import { FakeTerminal } from "../../support/fake-terminal.ts";
 import { FakeClock } from "../../support/fake-clock.ts";
 import { makeContext } from "../../support/menu-session.ts";
-import { createAnimation } from "../../../src/shared/view/animation.ts";
+import {
+  createAnimation,
+  stillAnimation,
+} from "../../../src/shared/view/animation.ts";
+import { COLORS } from "../../../src/shared/view/colors.ts";
+import { PLAIN_MARKERS } from "../../../src/shared/view/markers.ts";
 import { TIME_UP } from "../../../src/shared/terminal/key-terminal.ts";
 import type {
   Answer,
@@ -227,6 +232,57 @@ async function playTimed(replies: readonly Answer[], secondsPerMove: number) {
   return terminal.lines;
 }
 
+describe("play-match with color", () => {
+  const painted = { ...makeContext(1, new FakeTerminal([])) };
+
+  async function playPainted(replies: readonly Answer[], extra: object) {
+    const clock = new FakeClock(100);
+    const terminal = new SlowTerminal(replies, clock, 10);
+    const animation = stillAnimation(PLAIN_MARKERS, COLORS);
+    const context = { ...painted, terminal, now: clock.now, animation };
+    const options = { ...defaultOptions(), ...smallest, ...extra };
+    await playMatch(options, context);
+    return terminal.lines;
+  }
+
+  test("a refusal is bold red", async () => {
+    const lines = await playPainted([], { players: 1 });
+    assert.deepEqual(lines, [
+      "\u001b[1;31mCannot play: at least 2 players are needed\u001b[0m",
+    ]);
+  });
+
+  test("words that are not a move get the hint as an error", async () => {
+    const lines = await playPainted(["", "asdasd", `answer ${answer}`], {});
+    assert.ok(
+      lines.includes(
+        "\u001b[1;31mEnter: guess <items>, or answer <items>.\u001b[0m",
+      ),
+    );
+  });
+
+  test("a refused move is bold red, and the time up is orange", async () => {
+    const lines = await playPainted(["", `answer ${answer}`], {
+      "turn-time": 10,
+    });
+    const orange = (line: string) => `\u001b[38;5;208m${line}\u001b[0m`;
+    assert.ok(
+      lines.includes(
+        orange("Time is up: your move came too late and was not sent."),
+      ),
+    );
+    const refused = await playPainted(
+      ["", "answer 1 2 3 4 5", `answer ${answer}`],
+      {
+        "turn-time": 100,
+      },
+    );
+    assert.ok(
+      refused.some((line) => line.startsWith("\u001b[1;31mInvalid move: ")),
+    );
+  });
+});
+
 describe("play-match with a time limit", () => {
   test("says how long the client has before asking", async () => {
     const lines = await playTimed([], 1);
@@ -424,7 +480,7 @@ describe("play-match with animation", () => {
 
   test("the reminder and the prompt are not delayed", async () => {
     const { terminal, delays } = await playAnimated([]);
-    const reminder = terminal.lines.indexOf("Global Item Set: 1 2 3");
+    const reminder = terminal.lines.indexOf("│ Global Item Set  1 2 3");
     assert.ok(reminder > 0);
     assert.ok(!delays.includes(500), "no pause before them");
   });

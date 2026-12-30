@@ -21,6 +21,7 @@ describe("the home Settings", () => {
     const frame = itemAt(terminal.frames, 0);
     assert.equal(frame[0], "Settings");
     assert.ok(frame.includes("> Animation  < normal >"));
+    assert.ok(frame.includes("  Color      on"));
     assert.ok(frame.includes("  Emoji      on"));
     assert.ok(
       frame.includes(
@@ -36,7 +37,13 @@ describe("the home Settings", () => {
   });
 
   test("the action row also goes back", async () => {
-    const { setting, outcome } = await open(["left", "down", "down", "enter"]);
+    const { setting, outcome } = await open([
+      "left",
+      "down",
+      "down",
+      "down",
+      "enter",
+    ]);
     assert.equal(setting.speed(), 4);
     assert.equal(outcome, BACK);
   });
@@ -47,11 +54,23 @@ describe("the home Settings", () => {
   });
 
   test("Emoji switch the markers of the game output", async () => {
-    const { setting, terminal } = await open(["down", "right", "escape"]);
+    const keys: readonly Key[] = ["down", "down", "right", "escape"];
+    const { setting, terminal } = await open(keys);
     assert.equal(setting.emoji(), false);
     assert.ok(
-      itemAt(terminal.frames, 1).includes(
+      itemAt(terminal.frames, 2).includes(
         "Emoji in the game output; off uses plain markers.",
+      ),
+    );
+  });
+
+  test("Color switches the paint of errors and warnings, for the whole program", async () => {
+    const { setting, terminal } = await open(["down", "right", "escape"]);
+    assert.equal(setting.color(), false);
+    assert.equal(setting.current().colors.error("x"), "x");
+    assert.ok(
+      itemAt(terminal.frames, 1).includes(
+        "Color for errors and warnings in the game output; off prints them plain.",
       ),
     );
   });

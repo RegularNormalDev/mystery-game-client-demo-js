@@ -147,28 +147,35 @@ describe("guessing scenario", () => {
 describe("play-final-answer", () => {
   test("says which player the client is", async () => {
     const { lines } = await run("play-final-answer", {}, []);
-    assert.ok(lines.includes("Pick 3 items. You are player 1 of 4."));
+    assert.ok(lines.includes("You are player 1 of 4."));
+    assert.ok(
+      lines.some((line) => line.includes("type answer and the 3 items")),
+    );
   });
 
   test("reminds the Global Item Set, not again after a refusal", async () => {
-    const { lines, prompts } = await run("play-final-answer", {}, ["1 1 2"]);
+    const { lines, prompts } = await run("play-final-answer", {}, [
+      "answer 1 1 2",
+    ]);
     const reminders = lines.filter((line) => line.startsWith("Global Item"));
     assert.equal(prompts.length, 2);
     assert.equal(reminders.length, 1);
-    assert.equal(lines[lines.indexOf(itemAt(reminders, 0)) - 1], "");
-    assert.equal(lines[lines.indexOf(itemAt(reminders, 0)) + 1], "");
+    const at = lines.indexOf(itemAt(reminders, 0));
+    assert.equal(lines[at - 1], "");
+    assert.equal(lines[at + 1], "Your Player Set: 4");
+    assert.equal(lines[at + 2], "");
   });
 
   test("a correct answer wins at once", async () => {
-    const { lines } = await run("play-final-answer", {}, ["1 2 3"]);
+    const { lines } = await run("play-final-answer", {}, ["answer 1 2 3"]);
     assert.ok(lines.includes("Player 1 answers 1 2 3: Winner"));
     assert.ok(lines.includes("Winner: player 1"));
   });
 
   test("an invalid answer is explained and asked again", async () => {
     const { lines, prompts } = await run("play-final-answer", {}, [
-      "1 1 2",
-      "3 2 1",
+      "answer 1 1 2",
+      "answer 3 2 1",
     ]);
     assert.ok(
       lines.includes("Invalid final answer: duplicate item. Try again."),
@@ -184,19 +191,38 @@ describe("play-final-answer", () => {
   });
 
   test("words that are not numbers are asked again", async () => {
-    const { lines } = await run("play-final-answer", {}, ["one two", "1 2 3"]);
-    assert.ok(lines.includes("Enter whole numbers separated by spaces."));
+    const { lines } = await run("play-final-answer", {}, [
+      "one two",
+      "answer 1 2 3",
+    ]);
+    assert.ok(lines.includes("Enter: answer <items>."));
+  });
+
+  test("a bare list of items, or a guess, is not an answer", async () => {
+    const { lines, prompts } = await run("play-final-answer", {}, [
+      "1 2 3",
+      "guess 1 2 3",
+      "answer 1 2 3",
+    ]);
+    assert.equal(
+      lines.filter((line) => line === "Enter: answer <items>.").length,
+      2,
+    );
+    assert.equal(prompts.length, 3);
+    assert.ok(lines.includes("Winner: player 1"));
   });
 
   test("an incorrect answer lets the bots play, with one winner", async () => {
-    const { lines } = await run("play-final-answer", {}, ["4 5 6"]);
+    const { lines } = await run("play-final-answer", {}, ["answer 4 5 6"]);
     assert.ok(lines.includes("Player 1 answers 4 5 6: Eliminated"));
     assert.ok(lines.includes("Player 2 answers 1 2 3: Winner"));
     assert.equal(lines.filter((line) => line.startsWith("Winner:")).length, 1);
   });
 
   test("the last player left wins without answering", async () => {
-    const { lines } = await run("play-final-answer", { players: 2 }, ["4 5 6"]);
+    const { lines } = await run("play-final-answer", { players: 2 }, [
+      "answer 4 5 6",
+    ]);
     assert.ok(
       lines.includes(
         "Player 2 is the last player left and wins without answering.",
@@ -227,14 +253,15 @@ describe("play-guessing-response", () => {
 
   test("a refused response is explained and asked again", async () => {
     const { lines, prompts } = await playOne(["skip", "2"]);
-    assert.ok(lines.includes("You are player 2 of 2. Your Player Set: 2"));
-    assert.ok(lines.includes("Guess: 2"));
+    assert.ok(lines.includes("You are player 2 of 2."));
+    assert.ok(lines.includes("Your Player Set: 2"));
+    assert.ok(lines.includes("Player 1 guesses 2. You have to respond."));
     assert.ok(
       lines.includes(
         "Invalid response: a matching item must be shown. Try again.",
       ),
     );
-    assert.ok(lines.includes("Player 2 shows 2"));
+    assert.ok(lines.includes("Player 1 guesses 2: player 2 shows 2"));
     assert.ok(lines.includes("Shown: 2 by player 2"));
     assert.equal(prompts.length, 2);
   });
@@ -242,7 +269,7 @@ describe("play-guessing-response", () => {
   test("anything but an item or skip is asked again", async () => {
     const { lines } = await playOne(["one two", "2"]);
     assert.ok(lines.includes("Enter one item number, or skip."));
-    assert.ok(lines.includes("Player 2 shows 2"));
+    assert.ok(lines.includes("Player 1 guesses 2: player 2 shows 2"));
   });
 
   test("what another player shows stays hidden from the client", async () => {
@@ -251,8 +278,11 @@ describe("play-guessing-response", () => {
       ["skip"],
       GUESSING_ITEM_OF_PLAYER_3,
     );
-    assert.ok(lines.includes("Player 2 skips"));
-    assert.ok(lines.includes("Player 3 shows an item"));
+    assert.ok(
+      lines.some((line) =>
+        line.endsWith(": player 2 skips, player 3 shows an item"),
+      ),
+    );
     assert.ok(lines.includes("Shown: a hidden item by player 3"));
   });
 
@@ -263,12 +293,27 @@ describe("play-guessing-response", () => {
       GUESSING_ITEM_OF_PLAYER_3,
     );
     const revealed = lines.indexOf("Player 3 set: 5");
-    assert.ok(revealed > lines.indexOf("Player 2 skips"));
+    assert.ok(
+      revealed > lines.findIndex((line) => line.includes("player 2 skips")),
+    );
   });
 
   test("nothing is shown when everyone skips", async () => {
     const { lines } = await play(oneItem, ["skip"]);
     assert.ok(lines.includes("Shown: nothing, every player skipped"));
+  });
+
+  test("position 1 is the guess, so it is no seat to respond from", async () => {
+    const { lines, prompts } = await play({ ...oneItem, position: 1 }, []);
+    assert.deepEqual(lines, [
+      "Cannot play: player 1 guesses in this practice, so your position is 2 or more",
+    ]);
+    assert.equal(prompts.length, 0);
+  });
+
+  test("a later seat responds after the players before it", async () => {
+    const { lines } = await play({ ...threePlayers, position: 3 }, ["skip"]);
+    assert.ok(lines.includes("You are player 3 of 3."));
   });
 
   test("invalid settings stop before the game", async () => {

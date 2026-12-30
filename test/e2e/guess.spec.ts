@@ -74,11 +74,10 @@ async function guessAndAttach(
   settings: readonly string[],
   guess: readonly number[],
 ): Promise<string> {
-  const word = command === "play-match" ? "guess " : "";
   const { stdout } = await play(
     command,
     settings,
-    `${word}${guess.join(" ")}\n`,
+    `guess ${guess.join(" ")}\n`,
   );
   await attachOutput(stdout);
   return stdout;
@@ -119,7 +118,7 @@ test.describe("guess: results", () => {
       firstHeld(held, 3),
     ]);
     expect(stdout).not.toContain("Invalid guess");
-    expect(stdout).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
+    expect(stdout).toContain(`player 2 shows ${firstHeld(held, 2)}`);
   });
 
   test("T2 a guess of the guesser's own items, a bluff, is accepted", async () => {
@@ -145,7 +144,7 @@ test.describe("guess: results", () => {
     ];
     const stdout = await guessAndAttach("play-guess", Q, guess);
     expect(stdout).not.toContain("Invalid guess");
-    expect(stdout).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
+    expect(stdout).toContain(`player 2 shows ${firstHeld(held, 2)}`);
   });
 
   test("T8 the first player with a match shows, and the next is not asked", async () => {
@@ -249,14 +248,14 @@ test.describe("guess: results", () => {
       guess: readonly number[],
       response: string,
     ])[] = [
-      [finalAnswerSet, "Player 2 skips"],
-      [itemAt(held, 1), "Player 2 skips"],
-      [itemAt(held, 2), `Player 2 shows ${firstHeld(held, 2)}`],
+      [finalAnswerSet, "player 2 skips"],
+      [itemAt(held, 1), "player 2 skips"],
+      [itemAt(held, 2), `player 2 shows ${firstHeld(held, 2)}`],
     ];
     for (const [guess, response] of expected) {
       const stdout = await guessAndAttach("play-guess", S, guess);
       expect(stdout).not.toContain("Invalid guess");
-      expect(stdout).toMatch(new RegExp(`^${response}$`, "m"));
+      expect(stdout).toMatch(new RegExp(`: ${response}$`, "m"));
     }
   });
 
@@ -315,7 +314,7 @@ test.describe("guess: invalid input", () => {
   for (const [id, title, settings, guess, reason] of INVALID) {
     test(`${id} ${title} is refused and asked again`, async () => {
       const { finalAnswerSet } = await dealOf(settings);
-      const input = `${guess}\n${finalAnswerSet.join(" ")}\n`;
+      const input = `guess ${guess}\nguess ${finalAnswerSet.join(" ")}\n`;
       const { stdout } = await play("play-guess", settings, input);
       expect(stdout).toContain(`Invalid guess: ${reason}. Try again.`);
       expect(stdout).toContain("Shown: nothing, every player skipped");

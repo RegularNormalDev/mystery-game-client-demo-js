@@ -31,6 +31,7 @@ function setUp(): {
     fields: [GLOBAL_FIELD, PLAYERS_FIELD, SEED_FIELD],
     play: async (options) => {
       played.push(options);
+      return true;
     },
   };
   return { flow, played, session: { makeContext } };
@@ -68,25 +69,56 @@ describe("runFlowScreen", () => {
     const terminal = new FakeKeyTerminal(["escape"]);
     const explained = { ...flow, about: ["What it is.", "How to play it."] };
     await runFlowScreen(terminal, explained, session);
-    assert.deepEqual(entryAt(terminal.frames, 0).slice(0, 6), [
+    assert.deepEqual(entryAt(terminal.frames, 0).slice(0, 7), [
       "Play demo",
       "",
       "What it is.",
       "How to play it.",
       "",
-      "Global Item Set 10 · Players 4 · Seed random",
+      "┌─ Game ──────────────────┐",
+      "│ Global Item Set  10     │",
     ]);
   });
 
-  test("shows the settings under the title", async () => {
+  test("shows the settings as a box under the title, by group", async () => {
     const { flow, session } = setUp();
     const terminal = new FakeKeyTerminal(["escape"]);
     await runFlowScreen(terminal, flow, session);
-    assert.deepEqual(entryAt(terminal.frames, 0).slice(0, 3), [
+    assert.deepEqual(entryAt(terminal.frames, 0).slice(0, 10), [
       "Play demo",
       "",
-      "Global Item Set 10 · Players 4 · Seed random",
+      "┌─ Game ──────────────────┐",
+      "│ Global Item Set  10     │",
+      "│ Players          4      │",
+      "├─ Run ───────────────────┤",
+      "│ Seed             random │",
+      "└─────────────────────────┘",
+      "",
+      "> Ready",
     ]);
+  });
+
+  test("Ready says in its hint that it plays with these settings", async () => {
+    const { flow, session } = setUp();
+    const terminal = new FakeKeyTerminal(["escape"]);
+    await runFlowScreen(terminal, flow, session);
+    assert.ok(entryAt(terminal.frames, 0).includes("Play with these settings"));
+  });
+
+  test("the Settings screen only goes back: it has no Play action", async () => {
+    const { flow, session } = setUp();
+    const terminal = new FakeKeyTerminal(["down", "enter", "escape", "escape"]);
+    await runFlowScreen(terminal, flow, session);
+    const settings = terminal.frames.filter(
+      ([title]) => title === "Play demo: settings",
+    );
+    assert.ok(entryAt(settings, 0).includes("  Back to Play demo"));
+    assert.equal(
+      settings.some((frame) =>
+        frame.some((line) => line.includes("Play with these settings")),
+      ),
+      false,
+    );
   });
 
   test("changed settings are used, and kept for the next game", async () => {
@@ -99,10 +131,10 @@ describe("runFlowScreen", () => {
       "left", // Global 11, Players 3
       "down",
       "7", // Seed 7
-      "down",
-      "enter", // Play with these settings
+      "escape", // Back to the flow menu
+      "enter", // Ready
       "enter", // Back to the menu after reading the end
-      "enter", // Play again from the flow menu
+      "enter", // Ready again, with the same settings
       "enter",
       "escape",
     ];
@@ -158,7 +190,10 @@ describe("runFlowScreen", () => {
     const { flow, session } = setUp();
     const playing: FlowScreen = {
       ...flow,
-      play: async (_options, { terminal }) => terminal.print("Cannot play: no"),
+      play: async (_options, { terminal }) => {
+        terminal.print("Cannot play: no");
+        return true;
+      },
     };
     const terminal = new FakeKeyTerminal(["enter", "escape"]);
     await runFlowScreen(terminal, playing, session);
@@ -173,18 +208,34 @@ describe("runFlowScreen", () => {
     assert.match(entryAt(terminal.lines, at + 2), /^Repeat: mystery play-demo/);
   });
 
+  test("a refused game prints only why, then waits for Enter: no Repeat line", async () => {
+    const { flow, session } = setUp();
+    const refusing: FlowScreen = {
+      ...flow,
+      play: async (_options, { terminal }) => {
+        terminal.print("Cannot play: no");
+        return false;
+      },
+    };
+    const terminal = new FakeKeyTerminal(["enter", "enter", "escape"]);
+    assert.equal(await runFlowScreen(terminal, refusing, session), BACK);
+    const at = terminal.lines.indexOf("Cannot play: no");
+    assert.deepEqual(terminal.lines.slice(at - 1, at + 3), [
+      "",
+      "Cannot play: no",
+      "",
+      "Press Enter to return to the menu.",
+    ]);
+    assert.equal(
+      terminal.lines.some((line) => line.startsWith("Repeat:")),
+      false,
+    );
+    assert.equal(terminal.frames.length, 2);
+  });
+
   test("an invalid size still reaches the play function", async () => {
     const { flow, played, session } = setUp();
-    const keys = [
-      "down",
-      "enter",
-      "down",
-      "1",
-      "down",
-      "down",
-      "enter",
-      "escape",
-    ];
+    const keys = ["down", "enter", "down", "1", "escape", "enter", "escape"];
     await runFlowScreen(new FakeKeyTerminal(keys), flow, session);
     assert.equal(entryAt(played, 0).players, 1);
   });
@@ -197,6 +248,45 @@ describe("runFlowScreen", () => {
     );
     const inSettings = new FakeKeyTerminal(["down", "enter", "interrupt"]);
     assert.equal(await runFlowScreen(inSettings, flow, session), EXIT);
+  });
+});
+
+describe("the notice of settings the engine would refuse", () => {
+  const refusing = (): { flow: FlowScreen; session: Session } => ({
+    flow: {
+      ...setUp().flow,
+      refusal: ({ players }) =>
+        players < 2 ? "at least 2 players are needed" : null,
+    },
+    session: { makeContext, paintError: (line) => `<${line}>` },
+  });
+
+  test("valid settings show no line", async () => {
+    const { flow, session } = refusing();
+    const terminal = new FakeKeyTerminal(["escape"]);
+    await runFlowScreen(terminal, flow, session);
+    assert.equal(
+      entryAt(terminal.frames, 0).some((line) => line.includes("Cannot play")),
+      false,
+    );
+  });
+
+  test("an invalid setting shows the reason under the box, painted as an error, as it is typed", async () => {
+    const { flow, session } = refusing();
+    // Settings > Players (one row down) typed 1 > Esc
+    const keys = ["down", "enter", "down", "1", "escape", "escape"] as const;
+    const terminal = new FakeKeyTerminal([...keys]);
+    await runFlowScreen(terminal, flow, session);
+    const line = "<Cannot play: at least 2 players are needed>";
+    const settings = terminal.frames.filter(
+      ([title]) => title === "Play demo: settings",
+    );
+    assert.ok(entryAt(settings, 0).includes(line) === false);
+    assert.ok(settings.at(-1)?.includes(line));
+    const menu = terminal.frames.filter(([title]) => title === "Play demo");
+    const box = entryAt(menu, menu.length - 1);
+    assert.equal(box[box.indexOf(line) - 1], "");
+    assert.equal(box[box.indexOf(line) - 2], "└─────────────────────────┘");
   });
 });
 

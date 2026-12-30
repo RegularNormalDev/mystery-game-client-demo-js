@@ -116,18 +116,18 @@ test.describe("game-session: tutorials", () => {
     ];
     const { finalAnswerSet, held } = await dealOf(smallest);
     const [shown, skipped] = await playGames([
-      { args: smallest, input: `${firstHeld(held, 2)}\n` },
-      { args: smallest, input: `${finalAnswerSet[0]}\n` },
+      { args: smallest, input: `guess ${firstHeld(held, 2)}\n` },
+      { args: smallest, input: `guess ${finalAnswerSet[0]}\n` },
     ]);
     expect(shown).toContain("You are player 1 of 2.");
-    expect(shown).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
+    expect(shown).toContain(`player 2 shows ${firstHeld(held, 2)}`);
     // The sets are hidden while you guess, and shown once the game is over.
     expect(
       shown.indexOf(`Player 2 set: ${firstHeld(held, 2)}`),
-    ).toBeGreaterThan(shown.indexOf("Your guess"));
-    expect(shown.slice(0, shown.indexOf("Your guess"))).not.toContain(
-      "Player 2 set:",
-    );
+    ).toBeGreaterThan(shown.indexOf("Your turn (guess <items>)"));
+    expect(
+      shown.slice(0, shown.indexOf("Your turn (guess <items>)")),
+    ).not.toContain("Player 2 set:");
     expect(skipped).toContain("Shown: nothing, every player skipped");
     expect(skipped).not.toContain("Winner");
   });
@@ -138,10 +138,10 @@ test.describe("game-session: tutorials", () => {
       "skip\n",
     );
     expect(stdout).toContain("You are player 2 of 4.");
-    expect(stdout.indexOf("Guess: ")).toBeLessThan(
+    expect(stdout.indexOf("Player 1 guesses ")).toBeLessThan(
       stdout.indexOf("Your response"),
     );
-    expect(stdout).toContain("Player 3 skips\nPlayer 4 skips");
+    expect(stdout).toContain("player 3 skips, player 4 skips");
     expect(stdout).toContain("Final Answer Set: ");
   });
 });

@@ -26,7 +26,7 @@ test.describe("turn: play", () => {
       [{ after: "You have 1 seconds.", wait: 2000, line: "skip" }],
     );
     expect(stdout).toContain(
-      "You have 1 seconds.\nYour response (an item to show, or skip):",
+      "You have 1 seconds.\nYour response (type an item to show, like 4, or skip):",
     );
     expect(stdout).toContain(
       "You have 30 seconds.\nYour turn (guess <items>, or answer <items>):",
