@@ -17,7 +17,7 @@ import { welcomeMystery, welcomePlayers } from "../shared/game/introduction.ts";
 import { readResponse } from "../shared/game/read-items.ts";
 import { askUntilRead } from "../shared/game/session-game.ts";
 import { text } from "../shared/view/texts.ts";
-import type { SetSizes } from "mystery-game-engine";
+import type { GameSetSizes } from "../core/client-core.ts";
 import type { CommandContext } from "../program/commands.ts";
 import type { CommandOptions } from "../shared/command-line/arguments.ts";
 
@@ -55,7 +55,7 @@ function responseOf(
 }
 
 /** The mystery, who holds what, and how to respond. */
-function welcomeLines(sizes: SetSizes): readonly string[] {
+function welcomeLines(sizes: GameSetSizes): readonly string[] {
   return [
     welcomeMystery(sizes),
     ...welcomePlayers(sizes),
