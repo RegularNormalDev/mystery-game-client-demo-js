@@ -1,8 +1,7 @@
-// Plays one game for one person, and prints nothing: it starts the game,
-// sends the moves, and says what came of each one and what is new. The bots
-// act inside the engine, so whenever the game is not over, the person must
-// act. The time and the seed come in as parameters; the engine judges every
-// move.
+// Plays a game for one person, and prints nothing: it starts the game, sends
+// the moves, and says what came of each one and what is new. The bots act
+// inside the engine. The time and the seed come in as parameters; the engine
+// judges every move.
 import {
   isInvalid,
   sendMove,
@@ -26,8 +25,8 @@ export type ClientGame = {
   /** It holds the hidden sets: only debugging may look inside. */
   readonly session: GameSession;
   readonly playerId: string;
-  /** When the time to act ends, as the last update said. */
-  timeEndsAt: number | null;
+  /** The turn the last update asked this person to act in, or null. */
+  turnToAct: number | null;
   /** How many events the updates so far have given. */
   eventsGiven: number;
 };
@@ -84,11 +83,45 @@ export function startClientGame(
   if (isInvalid(session)) {
     return session;
   }
+  return gameOf(session, playerId, now);
+}
+
+/**
+ * A game of a session that is there already.
+ *
+ * @example
+ * gameOf(session, "ana", now);
+ *
+ * @returns Invalid when the player is not in it.
+ */
+export function gameOf(
+  session: GameSession,
+  playerId: string,
+  now: number,
+): ClientGame | Invalid {
   const view = viewFor(session, playerId, now);
-  if (isInvalid(view)) {
-    return view;
-  }
-  return { session, playerId, timeEndsAt: view.timeEndsAt, eventsGiven: 0 };
+  return isInvalid(view)
+    ? view
+    : { session, playerId, turnToAct: turnToActIn(view), eventsGiven: 0 };
+}
+
+/**
+ * The same game for one more of its players: each person has their own view,
+ * their own moves and their own new events. Somebody who comes back joins
+ * again, and their first update has every event so far.
+ *
+ * @example
+ * const evaGame = joinClientGame(game, "eva", now);
+ *
+ * @param playerId One of the settings.
+ * @returns Invalid with the engine's reason when the player is not in it.
+ */
+export function joinClientGame(
+  { session }: ClientGame,
+  playerId: string,
+  now: number,
+): ClientGame | Invalid {
+  return gameOf(session, playerId, now);
 }
 
 /**
@@ -99,16 +132,14 @@ export function startClientGame(
  * lookAtGame(game, now).facts.playerSet; // [3, 7]
  */
 export function lookAtGame(game: ClientGame, now: number): GameUpdate {
-  const view = viewFor(game.session, game.playerId, now);
-  if (isInvalid(view)) {
-    throw new Error(`the player has no view: ${view.reason}`);
-  }
-  return updateFrom(game, view);
+  return updateFrom(game, viewOf(game, now));
 }
 
 /**
- * Sends one move. The check of the time and the move use the same `now`, so
- * the time cannot end in between.
+ * Sends one move. A move is for the turn that the person saw: when that turn
+ * is over, because its time ended, it is not sent, so it can never count for a
+ * later one. The check and the move use the same `now`, so the time cannot end
+ * in between.
  *
  * @example
  * sendClientMove(game, { kind: GuessAction, move: [1, 2] }, now).status; // "Accepted"
@@ -120,8 +151,9 @@ export function sendClientMove(
   move: unknown,
   now: number,
 ): MoveResult {
-  if (game.timeEndsAt !== null && now >= game.timeEndsAt) {
-    return { status: MoveStatus.TooLate, update: lookAtGame(game, now) };
+  const current = viewOf(game, now);
+  if (game.turnToAct !== null && game.turnToAct !== turnToActIn(current)) {
+    return { status: MoveStatus.TooLate, update: updateFrom(game, current) };
   }
   const view = sendMove(game.session, game.playerId, move, now);
   if (isInvalid(view)) {
@@ -132,19 +164,53 @@ export function sendClientMove(
 
 /** Gives each event as new only once. */
 function updateFrom(game: ClientGame, view: SessionView): GameUpdate {
+  const update = updateSince(view, game.eventsGiven);
+  game.eventsGiven = update.events.length;
+  game.turnToAct = turnToActIn(view);
+  return update;
+}
+
+/**
+ * @example
+ * updateSince(view, 0).newEvents; // every event so far
+ *
+ * @param eventsGiven How many events are not new.
+ */
+export function updateSince(
+  view: SessionView,
+  eventsGiven: number,
+): GameUpdate {
   const events = eventsSeenBy(view.player);
-  const newEvents = events.slice(game.eventsGiven);
-  game.eventsGiven = events.length;
-  game.timeEndsAt = view.timeEndsAt;
+  const newEvents = events.slice(eventsGiven);
   return { facts: factsOf(view, openGuess(view, events)), events, newEvents };
 }
 
-/** @returns Null when no guess waits for a response. */
+function viewOf({ session, playerId }: ClientGame, now: number): SessionView {
+  const view = viewFor(session, playerId, now);
+  if (isInvalid(view)) {
+    throw new Error(`the player has no view: ${view.reason}`);
+  }
+  return view;
+}
+
+/**
+ * How many main turns ended before the one this player must act in: they act
+ * at most once in each, so the number names their turn.
+ *
+ * @returns Null when they do not have to act.
+ */
+function turnToActIn({ player, positionsToAct }: SessionView): number | null {
+  return positionsToAct.includes(player.position)
+    ? player.playedTurns.length
+    : null;
+}
+
+/** @returns Null when this player has no guess to respond to. */
 function openGuess(
   { player }: SessionView,
   events: readonly TurnEvent[],
 ): GuessedEvent | null {
-  if (player.subTurn === null) {
+  if (player.allowedMoves === null) {
     return null;
   }
   return (

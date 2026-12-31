@@ -6,6 +6,7 @@ import type {
   Partition,
   Player,
   PlayerView,
+  SeatView,
   SessionView,
 } from "mystery-game-engine";
 
@@ -29,12 +30,26 @@ export type GameFacts = {
   readonly finalAnswerSetSize: number;
   /** The items shown to the person's own guesses, each once. */
   readonly shownToYou: readonly ShownItem[];
-  /** The guess to respond to; null when the person must pick a main action. */
+  /**
+   * Who must act now, or when a paused game goes on: with the person's
+   * position, it is their turn. Empty when the game is over.
+   */
+  readonly positionsToAct: readonly number[];
+  /** In position order: who is there, who is away, and which ones are bots. */
+  readonly seatStates: readonly SeatView[];
+  /** The guess this person must respond to, or null. */
   readonly guessToRespondTo: Omit<GuessedEvent, "type"> | null;
-  /** The responses the engine allows, each ready to send; null on a main turn. */
+  /** The responses the engine allows to it, each ready to send, or null. */
   readonly allowedMoves: readonly unknown[] | null;
-  /** On the clock of the `now` the app passes; null without a time limit. */
+  /**
+   * On the clock of the `now` the app passes; null without a time limit, or
+   * while the game is paused.
+   */
   readonly timeEndsAt: number | null;
+  /** Nobody can act until it is resumed. */
+  readonly isPaused: boolean;
+  /** Seconds, only while a game with a time limit is paused; else null. */
+  readonly remainingTime: number | null;
   readonly isGameOver: boolean;
   /** Null while nobody has won. */
   readonly winner: GameWinner | null;
@@ -51,9 +66,10 @@ export type GameFacts = {
  * @param guess The guess that is still open, or null.
  */
 export function factsOf(
-  { player, timeEndsAt, isGameOver, partition }: SessionView,
+  view: SessionView,
   guess: GuessedEvent | null,
 ): GameFacts {
+  const { player } = view;
   return {
     position: player.position,
     players: player.players,
@@ -63,11 +79,32 @@ export function factsOf(
     shownToYou: itemsShownTo(player),
     guessToRespondTo: guess && { position: guess.position, items: guess.items },
     allowedMoves: player.allowedMoves,
-    timeEndsAt,
-    isGameOver,
+    ...stateOf(view),
     winner: winnerOf(player),
     finalAnswerSet: unlessHidden(player.finalAnswerSet),
-    partition: unlessHidden(partition),
+    partition: unlessHidden(view.partition),
+  };
+}
+
+type GameState = Pick<
+  GameFacts,
+  | "positionsToAct"
+  | "seatStates"
+  | "timeEndsAt"
+  | "isPaused"
+  | "remainingTime"
+  | "isGameOver"
+>;
+
+/** What is the same for everyone in the game. */
+function stateOf(view: SessionView): GameState {
+  return {
+    positionsToAct: view.positionsToAct,
+    seatStates: view.seatStates,
+    timeEndsAt: view.timeEndsAt,
+    isPaused: view.isPaused,
+    remainingTime: view.remainingTime,
+    isGameOver: view.isGameOver,
   };
 }
 

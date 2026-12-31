@@ -1,6 +1,7 @@
 // The games an app can start, as blocks of the engine's settings (D98): each
-// one is the complete game with some blocks changed. One person plays, with
-// the player ID the app gives; the engine's bots play the other positions.
+// one is the complete game with some blocks changed. One person plays, or
+// several in a group game, with the player IDs the app gives; the engine's
+// bots play the other positions.
 import {
   FinalAnswerAction,
   GuessAction,
@@ -12,7 +13,7 @@ import type { GameSettings } from "mystery-game-engine";
 export type GameSizes = {
   readonly globalSize: number;
   readonly finalAnswerSetSize: number;
-  /** The person and the bots together. */
+  /** The people and the bots together. */
   readonly playerCount: number;
   readonly playerSetSize: number;
 };
@@ -64,6 +65,31 @@ export function finalAnswerGame(
   return withBlocks({ ...sizedGame(playerId, sizes), mainActions }, blocks);
 }
 
+/** The blocks a group chooses besides the sizes. */
+export type GroupBlocks = Pick<PlayBlocks, "turnTime" | "responseTime"> & {
+  /** One for each person, in the order of their IDs, or null for random ones. */
+  readonly positions: readonly number[] | null;
+};
+
+/**
+ * The complete game for several people. Bots play the positions that are left.
+ *
+ * @example
+ * groupGame(["ana", "eva"], { globalSize: 10, finalAnswerSetSize: 2, playerCount: 3, playerSetSize: 2 },
+ *   { positions: null, turnTime: 60, responseTime: 30 }).botCount; // 1
+ */
+export function groupGame(
+  playerIds: readonly string[],
+  sizes: GameSizes,
+  { positions, turnTime, responseTime }: GroupBlocks,
+): GameSettings {
+  return {
+    ...withSizes(completeGame(playerIds), sizes),
+    chosenPositions: positions,
+    timeLimits: createTimeLimits(turnTime, responseTime ?? turnTime),
+  };
+}
+
 /** The position that guesses first, and the only one of the guess tutorial. */
 export const GUESSER_POSITION = 1;
 
@@ -111,12 +137,13 @@ export function guessingResponseGame(
  */
 function sizedGame(playerId: string, sizes: GameSizes | null): GameSettings {
   const game = completeGame([playerId]);
-  if (sizes === null) {
-    return game;
-  }
+  return sizes === null ? game : withSizes(game, sizes);
+}
+
+function withSizes(game: GameSettings, sizes: GameSizes): GameSettings {
   return {
     ...game,
-    botCount: sizes.playerCount - 1,
+    botCount: sizes.playerCount - game.playerIds.length,
     globalSize: sizes.globalSize,
     finalAnswerSetSize: sizes.finalAnswerSetSize,
     playerSetSize: sizes.playerSetSize,

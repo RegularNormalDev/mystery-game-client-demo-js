@@ -23,6 +23,7 @@ export const TurnEventType = Object.freeze({
   NobodyShowed: "NobodyShowed",
   Answered: "Answered",
   RanOutOfTime: "RanOutOfTime",
+  WasAway: "WasAway",
 } as const);
 
 /** A main turn starts with a guess, which its responses follow. */
@@ -58,11 +59,23 @@ export type AnsweredEvent = {
     typeof FinalAnswerOutcome.Won | typeof FinalAnswerOutcome.Lost;
 };
 
-/** A main turn that was lost: it has no action and no move. */
+/** A main turn that was lost when its time ended: it has no action. */
 export type RanOutOfTimeEvent = {
   readonly type: typeof TurnEventType.RanOutOfTime;
   readonly position: number;
 };
+
+/** A main turn that was lost because its player was away. */
+export type WasAwayEvent = {
+  readonly type: typeof TurnEventType.WasAway;
+  readonly position: number;
+};
+
+/**
+ * What the engine writes in a turn that was lost while its player was away.
+ * Its package does not export the name.
+ */
+const AWAY_OUTCOME = "Away";
 
 export type TurnEvent =
   | GuessedEvent
@@ -70,7 +83,8 @@ export type TurnEvent =
   | ShowedEvent
   | NobodyShowedEvent
   | AnsweredEvent
-  | RanOutOfTimeEvent;
+  | RanOutOfTimeEvent
+  | WasAwayEvent;
 
 /** An item another player showed, and who. */
 export type ShownItem = { readonly item: Item; readonly position: number };
@@ -99,7 +113,7 @@ export function eventsSeenBy({
 export function eventsOfTurn(turn: PlayedTurn): readonly TurnEvent[] {
   const { action, move } = turn;
   if (action === null) {
-    return [{ type: TurnEventType.RanOutOfTime, position: turn.position }];
+    return [lostTurnEvent(turn)];
   }
   const position = action.actorPosition;
   const items = itemsOf(move);
@@ -153,6 +167,15 @@ function eventsOfOpenTurn(subTurn: SubTurnView | null): readonly TurnEvent[] {
     items: itemsOf(subTurn.mainMove),
   };
   return [guessed, ...subTurn.actedPositions.map(skipped)];
+}
+
+function lostTurnEvent({
+  position,
+  outcome,
+}: PlayedTurn): RanOutOfTimeEvent | WasAwayEvent {
+  return outcome === AWAY_OUTCOME
+    ? { type: TurnEventType.WasAway, position }
+    : { type: TurnEventType.RanOutOfTime, position };
 }
 
 /** An item shown ends the responses, so whoever acted before it skipped. */
