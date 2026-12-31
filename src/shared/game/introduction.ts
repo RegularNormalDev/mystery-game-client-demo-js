@@ -1,15 +1,11 @@
 // What every game the user plays says around its moves, so each flow looks
 // like the match: a welcome typed out, the wait for Enter, the seat, and the
 // reminder before each prompt.
-import {
-  isInvalid,
-  setSizesOf,
-  validateGameSettings,
-  validateSeed,
-} from "mystery-game-engine";
+import { isInvalid, validateSeed } from "mystery-game-engine";
 
 import type { GameSettings, SetSizes } from "mystery-game-engine";
-import type { GameFacts } from "../../core/client-core.ts";
+import { gameSetSizesOf } from "../../core/client-core.ts";
+import type { GameFacts, GameSetSizes } from "../../core/client-core.ts";
 import { formatItems } from "../view/formatting.ts";
 import { gameBox } from "../menu/game-box.ts";
 import type { GameView } from "../menu/game-box.ts";
@@ -22,7 +18,7 @@ import type { CommandContext, Terminal } from "../../program/commands.ts";
  * The mystery of a game, in the words of the sizes.
  *
  * @example
- * welcomeMystery(setSizesOf(settings)); // "A mystery hides in the Global Item Set of 10 items: …"
+ * welcomeMystery(sizes); // "A mystery hides in the Global Item Set of 10 items: …"
  */
 export function welcomeMystery({
   globalSize,
@@ -36,18 +32,18 @@ export function welcomeMystery({
 
 /**
  * Who holds what, in a game with guesses. The Remaining Item Set is named
- * only when it has items. Its size is what the Player Sets and the Final
- * Answer Set leave of the Global Item Set (D21): the game is not dealt yet, so
- * no item is known.
+ * only when it has items.
  *
  * @example
- * welcomePlayers(setSizesOf(settings)); // ["4 players each hold some of the other items. …"]
+ * welcomePlayers(sizes); // ["4 players each hold some of the other items. …"]
  */
-export function welcomePlayers(sizes: SetSizes): readonly string[] {
-  const { globalSize, finalAnswerSetSize, playerCount, playerSetSize } = sizes;
-  const remaining =
-    globalSize - finalAnswerSetSize - playerCount * playerSetSize;
-  const players = playerCount;
+export function welcomePlayers({
+  playerCount: players,
+  remainingItemSetSize: remaining,
+}: Pick<
+  GameSetSizes,
+  "playerCount" | "remainingItemSetSize"
+>): readonly string[] {
   return remaining === 0
     ? [text("match.welcomePlayers", { players })]
     : text("match.welcomeRemaining", { players, remaining }).split("\n");
@@ -75,16 +71,16 @@ export function exampleItems(size: number): string {
  * @returns False when the user left instead of starting.
  */
 export async function introduce(
-  lines: (sizes: SetSizes) => readonly string[],
+  lines: (sizes: GameSetSizes) => readonly string[],
   settings: GameSettings,
   context: CommandContext,
 ): Promise<boolean> {
-  const checks = [validateGameSettings(settings), validateSeed(context.seed)];
-  if (checks.some(isInvalid)) {
+  const sizes = gameSetSizesOf(settings);
+  if (isInvalid(sizes) || isInvalid(validateSeed(context.seed))) {
     return true;
   }
   const { terminal, animation } = context;
-  for (const line of lines(setSizesOf(settings))) {
+  for (const line of lines(sizes)) {
     await animation.typeLine(terminal, line);
   }
   terminal.print("");

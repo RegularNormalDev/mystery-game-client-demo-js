@@ -2,9 +2,10 @@
 // each turn as a paragraph, the reminder before each prompt, and the turn
 // still open revealed before the prompt. The flow gives only what it asks
 // and what it refuses.
-import type { GameSettings, SetSizes } from "mystery-game-engine";
+import type { GameSettings } from "mystery-game-engine";
 import type {
   GameFacts,
+  GameSetSizes,
   GameUpdate,
   TurnEvent,
 } from "../../core/client-core.ts";
@@ -60,7 +61,7 @@ function guidedPlay(context: CommandContext, guidance: Guidance): GamePlay {
 export type GuidedGame = {
   readonly settings: GameSettings;
   /** What the flow says before the game, from the sizes. */
-  readonly welcome: (sizes: SetSizes) => readonly string[];
+  readonly welcome: (sizes: GameSetSizes) => readonly string[];
   readonly guidance: Guidance;
   /** The key of the text for input that ended before the game did. */
   readonly stoppedKey: string;

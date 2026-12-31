@@ -1,8 +1,7 @@
 // An interactive match: the client sits where --position says, or where the
 // engine draws, and picks a guess or a Final Answer on each turn, and responds to the guesses of the bots. The engine's
 // game session plays it, bots included; this file only asks and reports.
-import type { GameFacts } from "../core/client-core.ts";
-import type { SetSizes } from "mystery-game-engine";
+import type { GameFacts, GameSetSizes } from "../core/client-core.ts";
 import { matchGameOf } from "../shared/game/client-games.ts";
 import { playGuided } from "../shared/game/guided-play.ts";
 import { welcomeMystery, welcomePlayers } from "../shared/game/introduction.ts";
@@ -39,7 +38,7 @@ export async function playMatch(
 }
 
 /** The match: its mystery, then the risk of a wrong Final Answer. */
-function welcomeLines(sizes: SetSizes): readonly string[] {
+function welcomeLines(sizes: GameSetSizes): readonly string[] {
   return [
     welcomeMystery(sizes),
     ...welcomePlayers(sizes),

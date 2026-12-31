@@ -19,6 +19,7 @@ describe("the public entry of the core", () => {
       "endsTurn",
       "eventsOfTurn",
       "finalAnswerGame",
+      "gameSetSizesOf",
       "guessGame",
       "guessingResponseGame",
       "isInvalid",
