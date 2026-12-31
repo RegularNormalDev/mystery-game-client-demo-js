@@ -12,6 +12,8 @@ export {
   matchGame,
 } from "./game-choices.ts";
 export type { GameSizes, PlayBlocks } from "./game-choices.ts";
+export { gameSetSizesOf } from "./game-set-sizes.ts";
+export type { GameSetSizes } from "./game-set-sizes.ts";
 
 // Playing one.
 export {

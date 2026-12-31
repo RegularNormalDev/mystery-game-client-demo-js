@@ -12,6 +12,7 @@ const sizes = {
   finalAnswerSetSize: 3,
   playerCount: 4,
   playerSetSize: 1,
+  remainingItemSetSize: 3,
 };
 
 describe("the welcome", () => {
@@ -24,7 +25,7 @@ describe("the welcome", () => {
 
   test("the Remaining Item Set is named only when it has items", () => {
     assert.equal(welcomePlayers(sizes).length, 2);
-    const none = welcomePlayers({ ...sizes, globalSize: 7 });
+    const none = welcomePlayers({ ...sizes, remainingItemSetSize: 0 });
     assert.equal(none.length, 1);
     assert.match(none.join("\n"), /^4 players each hold/);
   });

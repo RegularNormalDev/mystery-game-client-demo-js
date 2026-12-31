@@ -8,7 +8,7 @@ import {
   GuessAction,
   guessGame,
 } from "../core/client-core.ts";
-import type { SetSizes } from "mystery-game-engine";
+import type { GameSetSizes } from "../core/client-core.ts";
 
 import { CLIENT_ID, sizesOf } from "../shared/game/client-games.ts";
 import { reportGuessGameEnd } from "../shared/game/guess-game.ts";
@@ -54,7 +54,7 @@ function guessOf(options: CommandOptions, context: CommandContext): GuidedGame {
 }
 
 /** The mystery, who holds what, and how to guess. */
-function welcomeLines(sizes: SetSizes): readonly string[] {
+function welcomeLines(sizes: GameSetSizes): readonly string[] {
   const example = exampleItems(sizes.finalAnswerSetSize);
   const size = sizes.finalAnswerSetSize;
   return [

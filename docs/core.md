@@ -79,6 +79,17 @@ export function guess(items: readonly number[]): void {
 
 There are four games: `matchGame` is the complete one, `finalAnswerGame` has only Final Answers, and `guessGame` and `guessingResponseGame` are tutorials of one turn. In `guessingResponseGame` the person responds from position 2 (`FIRST_RESPONDER_POSITION`), or from a later one that you pass as its third argument; position 1 (`GUESSER_POSITION`) is the bot's guess. The seed must be a whole number from 1 to 2147483646. The same seed, settings and moves give the same game.
 
+## The welcome
+
+Before the game starts, `gameSetSizesOf(settings)` gives how many items each set will have, for a text that explains the game: `globalSize`, `finalAnswerSetSize`, `playerCount`, `playerSetSize` and `remainingItemSetSize`, the items that nobody holds. Settings the engine refuses give `Invalid` with its reason instead, so check it with `isInvalid`:
+
+```ts
+const setSizes = gameSetSizesOf(matchGame(playerId, sizes, blocks));
+if (!isInvalid(setSizes)) {
+  console.log(setSizes.remainingItemSetSize); // 3
+}
+```
+
 ## Moves
 
 The bots play at once, so until `facts.isGameOver` it is always the person who must act. `facts.guessToRespondTo` says which move is needed:
