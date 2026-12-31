@@ -140,7 +140,7 @@ export async function thirdShowsYourGuess(): Promise<{
   readonly game: Game;
   readonly shown: number;
 }> {
-  const args = specMatch("7", "1");
+  const args = specMatch("259", "1");
   const { held, remaining } = await dealOf(args);
   const shown = firstHeld(held, 3);
   return { game: { args, input: `guess ${shown} ${remaining[0]}\n` }, shown };

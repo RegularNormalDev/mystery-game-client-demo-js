@@ -24,7 +24,6 @@ import type {
   CommandOptions,
   ScaleOptions,
 } from "../shared/command-line/arguments.ts";
-import type { RandomState } from "mystery-game-engine";
 import type { Answer, Timer } from "../shared/terminal/key-terminal.ts";
 import type { Animation } from "../shared/view/animation.ts";
 import type { DebugLog } from "./debug-log.ts";
@@ -44,10 +43,10 @@ export type Terminal = {
 export type CommandContext = {
   readonly terminal: Terminal;
   /**
-   * The engine's seed: every random choice of the game follows from it, so the
-   * same seed repeats the game.
+   * The engine's seed, in full: every random choice of the game follows from
+   * it, so the same seed repeats the game.
    */
-  readonly seed: RandomState;
+  readonly seed: string;
   readonly debugLog: DebugLog;
   /** The time in seconds, for the time limits. */
   readonly now: () => number;

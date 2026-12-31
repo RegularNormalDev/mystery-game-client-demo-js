@@ -51,28 +51,28 @@ test.describe("typed shell", () => {
   test("a guessing response round ends with what was shown", async ({
     page,
   }) => {
-    await startGame(page, "play-guessing-response --seed 14");
+    await startGame(page, "play-guessing-response --seed 5");
     await expectTranscript(page, "Your response");
     await typeLine(page, "2");
     await expectTranscript(page, "Shown: 2 by player 2");
   });
 
   test("a guess ends with what was shown", async ({ page }) => {
-    await startGame(page, "play-guess --seed 4");
+    await startGame(page, "play-guess --seed 62");
     await expectTranscript(page, "Your turn (guess <items>)");
     await typeLine(page, "guess 1 2 3");
     await expectTranscript(page, /Shown: /);
   });
 
   test("a match is played turn by turn", async ({ page }) => {
-    await startGame(page, "play-match --seed 4 --players 2");
+    await startGame(page, "play-match --seed 62 --players 2");
     await expectTranscript(page, "Your turn");
     await typeLine(page, "answer 1 2 3");
     await expectTranscript(page, /Winner: player \d/);
   });
 
   test("a move typed after the time limit is not sent", async ({ page }) => {
-    await startGame(page, "play-match --seed 7 --position 1 --turn-time 1");
+    await startGame(page, "play-match --seed 259 --position 1 --turn-time 1");
     await expectTranscript(page, "You have 1 seconds.");
     // The time limit is 1 second, counted by the CLI: type only after it.
     const askedAt = Date.now();
@@ -88,7 +88,7 @@ test.describe("typed shell", () => {
   });
 
   test("a played match ends with one winner", async ({ page }) => {
-    await startGame(page, "play-final-answer --seed 7");
+    await startGame(page, "play-final-answer --seed 259");
     await expectTranscript(page, "Your turn (answer <items>)");
     await typeLine(page, "answer 4 5 6");
     await expectTranscript(page, /Winner: player \d/);
@@ -104,7 +104,8 @@ test.describe("animation", () => {
     page,
   }) => {
     await openTerminal(page, { animation: "fast" });
-    const match = "play-match --seed 7 --players 2 --position 1 --turn-time 2";
+    const match =
+      "play-match --seed 259 --players 2 --position 1 --turn-time 2";
     await startGame(page, match);
     // 2 s, and 4 s the animation may take at Fast with 2 players.
     await expectTranscript(page, /\[[56]s\] Your turn/);
@@ -114,7 +115,7 @@ test.describe("animation", () => {
   });
 
   // Player 2 holds 3, so it shows it; then its Final Answer is wrong.
-  const MATCH = "play-match --seed 4 --players 2 --position 1";
+  const MATCH = "play-match --seed 62 --players 2 --position 1";
 
   test("each response is revealed after a spinner, with emoji", async ({
     page,
@@ -134,13 +135,13 @@ test.describe("animation", () => {
     page,
   }) => {
     await openTerminal(page, { animation: "fast", emoji: false });
-    // Player 1 guesses 2 4 6 and player 2 skips; then you, at 3, respond.
+    // Player 1 guesses 4 8 10 and player 2 skips; then you, at 3, respond.
     await startGame(page, "play-match --seed 1 --players 3 --position 3");
     await expectTranscript(page, "Your response");
     const transcript = await shownText(page);
     const prompt = transcript.lastIndexOf("Your response");
     const before = transcript.slice(0, prompt);
-    expect(before).toContain("Player 1 guesses 2 4 6\n\n");
+    expect(before).toContain("Player 1 guesses 4 8 10\n\n");
     expect(before).toContain("· Player 2 skips");
     await typeLine(page, "skip");
     await expectTranscript(page, "· You skip");

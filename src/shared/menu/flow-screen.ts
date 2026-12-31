@@ -10,7 +10,7 @@ import {
   runMenu,
   runSettings,
 } from "./menu-widget.ts";
-import { randomSeed } from "../game/seed.ts";
+import { drawShortSeed } from "../game/seed.ts";
 import { settingsBox } from "./settings-box.ts";
 import { TIME_PRESETS, describeTime } from "../command-line/time-presets.ts";
 import { text } from "../view/texts.ts";
@@ -62,7 +62,7 @@ export type Session = {
   /** Paints an error where a user reads in color; a line stays as it is when left out. */
   readonly paintError?: ((line: string) => string) | undefined;
   readonly makeContext: (
-    seed: number,
+    seed: string,
     terminal: KeyTerminal,
     debug: boolean,
   ) => CommandContext;
@@ -170,8 +170,6 @@ export const DEBUG_FIELD: ToggleField<FlowOption> = {
 /** What the user picks on the screen of a flow. */
 type FlowChoice = "play" | "settings";
 
-const SEED_LIMIT = 999999;
-
 /**
  * Runs the flow's screen until the user goes back or exits.
  *
@@ -248,7 +246,7 @@ export async function editSettings(
  * automated test. An empty option is left out: the command leaves it empty too.
  *
  * @example
- * formatRepeatCommand("play-final-answer", ["global", "players"], { global: 10, players: 4, seed: 7 });
+ * formatRepeatCommand("play-final-answer", ["global", "players"], { global: 10, players: 4, seed: "7" });
  * // "mystery play-final-answer --global 10 --players 4 --seed 7"
  *
  * @param names Option names, in the order to show.
@@ -264,12 +262,17 @@ export function formatRepeatCommand(
   return ["mystery", command, ...flags].join(" ");
 }
 
-/** The default of each setting. */
+/** The default of each setting. No seed is set, so each game draws one. */
 export function startingValues(
   fields: readonly SettingField<FlowOption>[],
 ): SettingValues {
   const defaults = defaultOptions();
-  return Object.fromEntries(fields.map(({ name }) => [name, defaults[name]]));
+  return Object.fromEntries(
+    fields.map(({ name }) => [
+      name,
+      name === "seed" ? undefined : defaults[name],
+    ]),
+  );
 }
 
 /** What the flow is, parted from the settings by a blank line. */
@@ -360,7 +363,7 @@ export function noticeOf(
 ): Notice {
   const paint = session.paintError ?? ((line: string) => line);
   return (values) => {
-    const reason = flow.refusal?.(optionsOf(values, () => 1)) ?? null;
+    const reason = flow.refusal?.(optionsOf(values, () => "1")) ?? null;
     return reason === null ? null : paint(text("play.cannotPlay", { reason }));
   };
 }
@@ -409,15 +412,15 @@ async function waitToReturn(
 /** The options of the command, with the settings that the screen offers. */
 function optionsOf(
   values: SettingValues,
-  drawSeed: () => number = () => randomSeed(SEED_LIMIT),
-): CommandOptions & { readonly seed: number } {
+  drawSeed: () => string = drawShortSeed,
+): CommandOptions & { readonly seed: string } {
   return {
     ...defaultOptions(),
     ...sizesIn(values),
     position: numberIn(values, "position"),
     "turn-time": numberIn(values, "turn-time"),
     "response-time": numberIn(values, "response-time"),
-    seed: numberIn(values, "seed") ?? drawSeed(),
+    seed: numberIn(values, "seed")?.toString() ?? drawSeed(),
     debug: values.debug === true,
   };
 }

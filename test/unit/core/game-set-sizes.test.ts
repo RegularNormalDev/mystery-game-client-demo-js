@@ -6,6 +6,7 @@ import { completeGame, isInvalid } from "mystery-game-engine";
 import { lookAtGame, startClientGame } from "../../../src/core/client-game.ts";
 import { guessGame, matchGame } from "../../../src/core/game-choices.ts";
 import { gameSetSizesOf } from "../../../src/core/game-set-sizes.ts";
+import { seedOf } from "../../../src/shared/game/seed.ts";
 
 const sizes = {
   globalSize: 10,
@@ -45,7 +46,7 @@ describe("the set sizes of a game, before it starts", () => {
 
   test("it is the size the engine deals", () => {
     const settings = guessGame("ana", sizes);
-    const game = startClientGame(settings, "ana", 0, 7);
+    const game = startClientGame(settings, "ana", 0, seedOf("7"));
     const expected = gameSetSizesOf(settings);
     assert.ok(!isInvalid(game) && !isInvalid(expected));
     assert.equal(lookAtGame(game, 0).facts.isGameOver, false);

@@ -73,12 +73,13 @@ describe("runShell", () => {
 
   test("play inside the shell reads its answer from the same input", async () => {
     const terminal = new FakeTerminal([
-      "play-final-answer --players 2 --seed 1",
-      "1 2 3",
+      "play-final-answer --players 2 --seed 1 --position 1",
+      "answer 1 2 3",
       "exit",
     ]);
     await runShell(terminal, ignoreDebug);
-    assert.ok(terminal.lines.some((line) => line.startsWith("Winner: player")));
+    assert.ok(terminal.lines.includes("Player 1 answers 1 2 3: Eliminated"));
+    assert.equal(terminal.lines.at(-1), "Winner: player 2");
   });
 });
 

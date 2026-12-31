@@ -69,7 +69,7 @@ export function playGames(seeds: number): readonly PlayedGame[] {
 }
 
 function playToTheEnd(settings: GameSettings, seed: number): PlayedGame {
-  const game = startClientGame(settings, PLAYER_ID, 0, seed);
+  const game = startClientGame(settings, PLAYER_ID, 0, fullSeed(seed));
   if (isInvalid(game)) {
     throw new Error(`expected a game, got: ${game.reason}`);
   }
@@ -120,6 +120,11 @@ function pickItems(
   return Array.from({ length: finalAnswerSetSize }, () =>
     left.splice(numbers(left.length), 1),
   ).flat();
+}
+
+/** As an app writes a short seed for the engine: 64 characters. */
+function fullSeed(seed: number): string {
+  return String(seed).padStart(64, "0");
 }
 
 /** The same numbers for the same seed, in Node and in a browser. */

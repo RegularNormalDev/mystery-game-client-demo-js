@@ -61,8 +61,7 @@ const SETTINGS_SCREEN: Pick<FlowScreen, "title" | "fields" | "refusal"> = {
   title: TITLE,
   fields: TUTORIAL_FIELDS,
   // What every practice refuses; one that also refuses a seat says so when it starts.
-  refusal: (options) =>
-    refusalOf(finalAnswerGameOf(options), options.seed ?? 1),
+  refusal: (options) => refusalOf(finalAnswerGameOf(options), options.seed),
 };
 
 const SETTINGS_ITEM: MenuItem<HowToPlayChoice> = {

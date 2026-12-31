@@ -30,9 +30,9 @@ const match = (seed: string, position: string) => specMatch(seed, position);
 test.describe("match: views", () => {
   test("F1 F12 V1 V10 a new match: your seat, your set, and the main actions", async () => {
     const [complete, finalAnswers] = await playGames([
-      { args: match("7", "1") },
+      { args: match("259", "1") },
       {
-        args: ["play-final-answer", "--seed", "7", ...P, "--position", "1"],
+        args: ["play-final-answer", "--seed", "259", ...P, "--position", "1"],
       },
     ]);
     expect(complete).toContain("You are player 1 of 3.");
@@ -50,43 +50,49 @@ test.describe("match: views", () => {
 
   test("V2 V11 V13 a guess, seen by the guesser, the one who skipped and the one who showed", async () => {
     const { game, shown } = await thirdShowsYourGuess();
-    // Seed 1: player 1 guesses 2 4; player 2 holds neither, player 3 holds 4.
+    // Seed 11: player 1 guesses 6 5; player 2 holds neither, player 3 holds 5.
     const [skipped, showed, guessed] = await playGames([
-      { args: match("1", "2"), input: "skip\n" },
-      { args: match("1", "3"), input: "4\n" },
+      { args: match("11", "2"), input: "skip\n" },
+      { args: match("11", "3"), input: "5\n" },
       game,
     ]);
-    expect(skipped).toContain("Player 1 guesses 2 4. You have to respond.");
+    expect(skipped).toContain("Player 1 guesses 6 5. You have to respond.");
     expect(skipped).toMatch(
-      /^Player 1 guesses 2 4: player 2 skips, player 3 shows an item$/m,
+      /^Player 1 guesses 6 5: player 2 skips, player 3 shows an item$/m,
     );
-    expect(showed).toMatch(/^Player 1 guesses 2 4: .*player 3 shows 4$/m);
+    expect(showed).toMatch(/^Player 1 guesses 6 5: .*player 3 shows 5$/m);
     expect(guessed).toContain(`: player 2 skips, player 3 shows ${shown}`);
   });
 
   test("V3 an incorrect Final Answer of another player, while the match goes on", async () => {
-    // Seed 7: player 1 answers wrong first, and then you must act. Player 1
+    // Seed 259: player 1 answers wrong first, and then you must act. Player 1
     // itself never acts again, so only the engine tests show its own view.
     const [eliminated, lost] = await playGames([
       {
-        args: ["play-final-answer", "--seed", "7", ...P, "--position", "2"],
+        args: ["play-final-answer", "--seed", "259", ...P, "--position", "2"],
       },
-      { args: match("7", "3") },
+      { args: match("259", "3") },
     ]);
-    expect(eliminated).toMatch(/^Player 1 answers 3 9: Eliminated$/m);
+    expect(eliminated).toMatch(/^Player 1 answers 5 3: Eliminated$/m);
     expect(eliminated).toContain("Your turn (answer <items>)");
-    expect(lost).toMatch(/^Player 1 answers 8 4: Lost$/m);
-    expect(lost).toContain("Player 2 guesses 4 8. You have to respond.");
+    expect(lost).toMatch(/^Player 1 answers 10 8: Lost$/m);
+    expect(lost).toContain("Player 2 guesses 2 8. You have to respond.");
     for (const stdout of [eliminated, lost]) {
       expect(stdout).not.toContain("Final Answer Set: ");
     }
   });
 
   test("V4 V5 a Final Answer, seen by every player", async () => {
-    const { finalAnswerSet, held } = await dealOf(match("7", "1"));
+    const { finalAnswerSet, held } = await dealOf(match("259", "1"));
     const [lost, won] = await playGames([
-      { args: match("7", "1"), input: `answer ${itemAt(held, 1).join(" ")}\n` },
-      { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
+      {
+        args: match("259", "1"),
+        input: `answer ${itemAt(held, 1).join(" ")}\n`,
+      },
+      {
+        args: match("259", "1"),
+        input: `answer ${finalAnswerSet.join(" ")}\n`,
+      },
     ]);
     expect(lost).toMatch(/^Player 1 answers [\d ]+: Lost$/m);
     expect(lost).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
@@ -96,17 +102,17 @@ test.describe("match: views", () => {
   });
 
   test("V8 a lost turn is seen by every player", async () => {
-    // Seed 1: after your lost turn player 2 guesses, and player 3 shows an
+    // Seed 11: after your lost turn player 2 guesses, and player 3 shows an
     // item, which you, player 1, see as hidden.
     const stdout = await playOnTheClock(
-      [...match("1", "1"), "--turn-time", "1"],
+      [...match("11", "1"), "--turn-time", "1"],
       [{ after: "You have 1 seconds.", wait: 2000, line: "guess 1 2" }],
     );
     const lost = "Player 1 ran out of time and lost the turn.\n";
     expect(stdout).toContain(lost);
     const next = stdout.slice(stdout.indexOf(lost) + lost.length);
     expect(firstMatch(next, /^Player \d.*$/m)).toBe(
-      "Player 2 guesses 2 4: player 3 shows an item",
+      "Player 2 guesses 6 5: player 3 shows an item",
     );
   });
 });

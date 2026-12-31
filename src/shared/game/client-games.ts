@@ -8,6 +8,7 @@ import {
   validateSeed,
 } from "mystery-game-engine";
 import { isForScale } from "../command-line/arguments.ts";
+import { seedOf } from "./seed.ts";
 import type { GameSizes, PlayBlocks } from "../../core/client-core.ts";
 import type {
   CommandOptions,
@@ -22,14 +23,18 @@ import type { TimeAllowance } from "../view/animation.ts";
  * say it while the settings are still being chosen.
  *
  * @example
- * refusalOf(matchGameOf({ ...defaultOptions(), players: 1 }), 7); // "at least 2 players are needed"
+ * refusalOf(matchGameOf({ ...defaultOptions(), players: 1 }), "7"); // "at least 2 players are needed"
  *
+ * @param seed As typed. Undefined when the client draws one, which is always
+ *   valid.
  * @returns The engine's reason, or null when it accepts the game and the seed.
  */
-export function refusalOf(settings: GameSettings, seed: number): string | null {
-  const refused = [validateGameSettings(settings), validateSeed(seed)].find(
-    isInvalid,
-  );
+export function refusalOf(
+  settings: GameSettings,
+  seed: string | undefined,
+): string | null {
+  const checks = [validateGameSettings(settings), validateSeed(seedOf(seed))];
+  const refused = checks.find(isInvalid);
   return refused === undefined ? null : refused.reason;
 }
 

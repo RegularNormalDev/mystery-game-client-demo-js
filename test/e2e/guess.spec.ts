@@ -26,7 +26,7 @@ import { countLines, firstMatch, runCli } from "./run-cli.ts";
 import type { Deal } from "./games.ts";
 import { itemAt } from "../support/item-at.ts";
 
-const SEED = "7";
+const SEED = "259";
 const sizes = (
   players: number,
   finalAnswerSet: number,
@@ -166,7 +166,11 @@ test.describe("guess: results", () => {
   });
 
   test("T10 the engine responds for an eliminated player", async () => {
-    const stdout = await fixedGame("1", [...P4, "--position", "1"], ELIMINATED);
+    const stdout = await fixedGame(
+      "11",
+      [...P4, "--position", "1"],
+      ELIMINATED,
+    );
     expect(stdout).toContain("Player 1 answers 1 2: Lost");
     expect(stdout).toMatch(
       /^Player 3 guesses [\d ]+: player 4 skips, player 1 shows \d+$/m,
@@ -201,14 +205,14 @@ test.describe("guess: results", () => {
   });
 
   test("T14 the player who showed sees the shown item", async () => {
-    const stdout = await fixedGame("1", [...P, "--position", "3"], "4\n");
+    const stdout = await fixedGame("11", [...P, "--position", "3"], "5\n");
     expect(stdout).toMatch(
-      /^Player 1 guesses [\d ]+: player 2 skips, player 3 shows 4$/m,
+      /^Player 1 guesses [\d ]+: player 2 skips, player 3 shows 5$/m,
     );
   });
 
   test("T15 another player sees who showed, but the item is Hidden", async () => {
-    const stdout = await fixedGame("1", [...P, "--position", "2"], "skip\n");
+    const stdout = await fixedGame("11", [...P, "--position", "2"], "skip\n");
     expect(stdout).toMatch(
       /^Player 1 guesses [\d ]+: player 2 skips, player 3 shows an item$/m,
     );
@@ -221,7 +225,7 @@ test.describe("guess: results", () => {
       (await dealOf(P)).finalAnswerSet,
     );
     const asResponder = await fixedGame(
-      "2",
+      "3",
       [...P, "--position", "2"],
       "skip\n",
     );
@@ -235,7 +239,7 @@ test.describe("guess: results", () => {
 
   test("T17 with a Final Answer Set of 1, the item shown to another is Hidden", async () => {
     const settings = [...sizes(3, 1, 8), "--position", "2"];
-    const stdout = await fixedGame("5", settings, "skip\n");
+    const stdout = await fixedGame("6", settings, "skip\n");
     expect(stdout).toMatch(
       /^Player 1 guesses \d+: player 2 skips, player 3 shows an item$/m,
     );
@@ -338,9 +342,9 @@ test.describe("guess: invalid input", () => {
 
   test("I9 a Skip with a match, or an item that does not match, is refused", async () => {
     const stdout = await fixedGame(
-      "12",
+      "2",
       [...P, "--position", "2"],
-      "skip\n6\n2\n",
+      "skip\n1\n9\n",
     );
     expect(stdout).toContain(
       "Invalid move: a matching item must be shown. Try again.",
@@ -348,23 +352,23 @@ test.describe("guess: invalid input", () => {
     expect(stdout).toContain(
       "Invalid move: only a matching item can be shown. Try again.",
     );
-    expect(stdout).toMatch(/^Player 1 guesses [\d ]+: player 2 shows 2$/m);
+    expect(stdout).toMatch(/^Player 1 guesses [\d ]+: player 2 shows 9$/m);
   });
 });
 
 test.describe("guess: match", () => {
   test("M1 a guess starts a sub turn, and the next player must act", async () => {
-    const stdout = await fixedGame("12", [...P, "--position", "2"], "");
-    expect(stdout).toContain("Player 1 guesses 6 2. You have to respond.");
-    expect(stdout).not.toMatch(/^Player 1 guesses 6 2:/m);
+    const stdout = await fixedGame("2", [...P, "--position", "2"], "");
+    expect(stdout).toContain("Player 1 guesses 1 9. You have to respond.");
+    expect(stdout).not.toMatch(/^Player 1 guesses 1 9:/m);
   });
 
   test("M2 a shown item ends the sub turn, the turn is kept and nobody is out", async () => {
-    const stdout = await fixedGame("12", [...P, "--position", "2"], "2\n");
-    expect(stdout).toMatch(/^Player 1 guesses 6 2: player 2 shows 2$/m);
+    const stdout = await fixedGame("2", [...P, "--position", "2"], "9\n");
+    expect(stdout).toMatch(/^Player 1 guesses 1 9: player 2 shows 9$/m);
     expect(stdout).not.toContain(": Lost");
     expect(stdout.lastIndexOf("Your turn")).toBeGreaterThan(
-      stdout.indexOf("player 2 shows 2"),
+      stdout.indexOf("player 2 shows 9"),
     );
   });
 
@@ -386,18 +390,18 @@ test.describe("guess: match", () => {
   });
 
   test("M7 after a Skip, the engine shows for an eliminated player", async () => {
-    const stdout = await fixedGame("1", [...P4, "--position", "1"], ELIMINATED);
+    const stdout = await fixedGame(
+      "11",
+      [...P4, "--position", "1"],
+      ELIMINATED,
+    );
     expect(stdout).toMatch(
       /^Player 3 guesses [\d ]+: player 4 skips, player 1 shows \d+$/m,
     );
   });
 
   test("M9 the engine responds for two eliminated players", async () => {
-    const stdout = await fixedGame(
-      "108",
-      [...P4, "--position", "1"],
-      ELIMINATED,
-    );
+    const stdout = await fixedGame("6", [...P4, "--position", "1"], ELIMINATED);
     expect(stdout).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
     expect(stdout).toMatch(
       /^Player 3 guesses [\d ]+: player 4 skips, player 1 skips, player 2 shows an item$/m,

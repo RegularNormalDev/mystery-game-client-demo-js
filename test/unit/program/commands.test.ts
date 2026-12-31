@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { AlwaysLowest } from "mystery-game-engine";
-import type { RandomState } from "mystery-game-engine";
 
 import { runCommand } from "../../../src/program/commands.ts";
 import { makeContext } from "../../support/menu-session.ts";
@@ -21,7 +20,7 @@ import { itemAt } from "../../support/item-at.ts";
 async function runLine(
   commandLine: CommandLine,
   replies: readonly Answer[] = [],
-  seed: RandomState = AlwaysLowest,
+  seed: string = AlwaysLowest,
 ): Promise<FakeTerminal> {
   const terminal = new FakeTerminal(replies);
   await runCommand(commandLine, makeContext(seed, terminal));
@@ -32,7 +31,7 @@ function run(
   command: string,
   options: Partial<CommandOptions>,
   replies?: readonly Answer[],
-  seed?: RandomState,
+  seed?: string,
 ): Promise<FakeTerminal> {
   const all = { ...defaultOptions(), ...options };
   return runLine({ command, options: all }, replies, seed);
@@ -87,12 +86,12 @@ describe("scale", () => {
 const oneItem = { "final-answer-set": 1, players: 2 };
 const threePlayers = { "final-answer-set": 1, players: 3 };
 
-// Seeds found by playing these settings: with 2 players and the seed 16, the
-// Final Answer Set is 7, the client (player 2) holds 2, and the bot at 1
-// guesses 2. With 3 players and the seed 32, the bot guesses the item of
-// player 3, 5, so the client can skip.
-const GUESSING_CLIENT_ITEM = 16;
-const GUESSING_ITEM_OF_PLAYER_3 = 32;
+// Seeds found by playing these settings: with 2 players and the seed 46, the
+// Final Answer Set is 5, the client (player 2) holds 3, and the bot at 1
+// guesses 3. With 3 players and the seed 13, the bot guesses the item of
+// player 3, 10, so the client can skip.
+const GUESSING_CLIENT_ITEM = "46";
+const GUESSING_ITEM_OF_PLAYER_3 = "13";
 
 describe("guessing scenario", () => {
   const guessing = (options: Partial<CommandOptions>) =>
@@ -105,10 +104,10 @@ describe("guessing scenario", () => {
 
   test("shows the sets, the guess and who showed", async () => {
     const { lines } = await guessing({});
-    assert.ok(lines.includes("Final Answer Set: 7"));
-    assert.ok(lines.includes("Player 2 set: 2"));
-    assert.ok(lines.includes("Guess: 2"));
-    assert.ok(lines.includes("Shown: 2 by player 2"));
+    assert.ok(lines.includes("Final Answer Set: 5"));
+    assert.ok(lines.includes("Player 2 set: 3"));
+    assert.ok(lines.includes("Guess: 3"));
+    assert.ok(lines.includes("Shown: 3 by player 2"));
   });
 
   test("a skip with a match shows the engine's reason", async () => {
@@ -246,30 +245,30 @@ describe("play-guessing-response", () => {
   const play = (
     options: Partial<CommandOptions>,
     replies: readonly Answer[],
-    seed?: number,
+    seed?: string,
   ) => run("play-guessing-response", options, replies, seed);
   const playOne = (replies: readonly Answer[]) =>
     play(oneItem, replies, GUESSING_CLIENT_ITEM);
 
   test("a refused response is explained and asked again", async () => {
-    const { lines, prompts } = await playOne(["skip", "2"]);
+    const { lines, prompts } = await playOne(["skip", "3"]);
     assert.ok(lines.includes("You are player 2 of 2."));
-    assert.ok(lines.includes("Your Player Set: 2"));
-    assert.ok(lines.includes("Player 1 guesses 2. You have to respond."));
+    assert.ok(lines.includes("Your Player Set: 3"));
+    assert.ok(lines.includes("Player 1 guesses 3. You have to respond."));
     assert.ok(
       lines.includes(
         "Invalid response: a matching item must be shown. Try again.",
       ),
     );
-    assert.ok(lines.includes("Player 1 guesses 2: player 2 shows 2"));
-    assert.ok(lines.includes("Shown: 2 by player 2"));
+    assert.ok(lines.includes("Player 1 guesses 3: player 2 shows 3"));
+    assert.ok(lines.includes("Shown: 3 by player 2"));
     assert.equal(prompts.length, 2);
   });
 
   test("anything but an item or skip is asked again", async () => {
-    const { lines } = await playOne(["one two", "2"]);
+    const { lines } = await playOne(["one two", "3"]);
     assert.ok(lines.includes("Enter one item number, or skip."));
-    assert.ok(lines.includes("Player 1 guesses 2: player 2 shows 2"));
+    assert.ok(lines.includes("Player 1 guesses 3: player 2 shows 3"));
   });
 
   test("what another player shows stays hidden from the client", async () => {
@@ -292,7 +291,7 @@ describe("play-guessing-response", () => {
       ["skip"],
       GUESSING_ITEM_OF_PLAYER_3,
     );
-    const revealed = lines.indexOf("Player 3 set: 5");
+    const revealed = lines.indexOf("Player 3 set: 10");
     assert.ok(
       revealed > lines.findIndex((line) => line.includes("player 2 skips")),
     );

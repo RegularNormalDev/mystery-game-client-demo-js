@@ -45,7 +45,7 @@ describe("runFlowScreen", () => {
     assert.equal(played.length, 1);
     assert.equal(entryAt(played, 0).global, 10);
     assert.equal(entryAt(played, 0).players, 4);
-    assert.equal(Number.isInteger(entryAt(played, 0).seed), true);
+    assert.match(entryAt(played, 0).seed ?? "", /^\d{1,6}$/);
   });
 
   test("every Back item names where it goes", async () => {
@@ -142,8 +142,8 @@ describe("runFlowScreen", () => {
     assert.deepEqual(
       played.map(({ global, players, seed }) => [global, players, seed]),
       [
-        [11, 3, 7],
-        [11, 3, 7],
+        [11, 3, "7"],
+        [11, 3, "7"],
       ],
     );
   });

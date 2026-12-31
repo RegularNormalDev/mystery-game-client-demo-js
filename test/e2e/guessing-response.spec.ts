@@ -1,5 +1,5 @@
 // Evidence that the engine's guessing-response cases hold from the client side.
-// Each case of engine/prototype/deliverable4/interaction5/action/guessing-response is typed
+// Each case of engine/prototype/deliverable5/interaction4/action/guessing-response is typed
 // into the browser terminal as a respond command, and a screenshot of the
 // result is attached to the report. The partition is the spec's: Global Item
 // Set 1 to 8, Final Answer Set 1 2, the responder holds 3 4 5 and another
@@ -175,7 +175,7 @@ test.describe("guessing-response: scenario", () => {
 
 test.describe("guessing-response: play", () => {
   const play = (input: string) =>
-    runCli(["play-guessing-response", "--seed", "14"], input);
+    runCli(["play-guessing-response", "--seed", "5"], input);
 
   test("a refused response is asked again, then the item is shown", async () => {
     const { stdout } = await play("skip\n2\n");
@@ -188,7 +188,7 @@ test.describe("guessing-response: play", () => {
 test.describe("guessing-response: hidden item", () => {
   test("what another player shows is not told to the client", async () => {
     const { stdout } = await runCli(
-      ["play-guessing-response", "--seed", "5"],
+      ["play-guessing-response", "--seed", "6"],
       "skip\n",
     );
     expect(stdout).toContain("player 3 shows an item");

@@ -20,9 +20,9 @@ test.describe("turn: play", () => {
     expect(limits).toContain(
       "Time limits: main turn fast · 30 seconds, response 10 seconds",
     );
-    // Seed 1: player 1 guesses 2 4, which player 2 does not hold.
+    // Seed 11: player 1 guesses 6 5, which player 2 does not hold.
     const stdout = await playOnTheClock(
-      [...specMatch("1", "2"), "--turn-time", "30", "--response-time", "1"],
+      [...specMatch("11", "2"), "--turn-time", "30", "--response-time", "1"],
       [{ after: "You have 1 seconds.", wait: 2000, line: "skip" }],
     );
     expect(stdout).toContain(

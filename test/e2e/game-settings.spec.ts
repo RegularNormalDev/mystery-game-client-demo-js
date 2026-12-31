@@ -39,10 +39,17 @@ test.describe("game-settings: settings", () => {
       settings(...smallest()),
       settings(...everyItemDealt()),
       {
-        args: ["play-match", "--seed", "7", "--position", "1", ...smallest()],
+        args: ["play-match", "--seed", "259", "--position", "1", ...smallest()],
       },
       {
-        args: ["play-match", "--seed", "7", "--position", "1", ...withSpare()],
+        args: [
+          "play-match",
+          "--seed",
+          "259",
+          "--position",
+          "1",
+          ...withSpare(),
+        ],
       },
     ]);
     const outputs: string[] = [...played];
@@ -88,9 +95,9 @@ test.describe("game-settings: settings", () => {
 test.describe("game-settings: tutorials", () => {
   test("V2 V6 a game of only Final Answers, and the guess tutorial at position 1 and 2, are valid", async () => {
     const [finalAnswers, guess, atTwo] = await playGames([
-      { args: ["play-final-answer", "--seed", "7"], input: "answer 4 5 6\n" },
-      { args: ["play-guess", "--seed", "7"], input: "guess 1 2 3\n" },
-      { args: ["play-guessing-response", "--seed", "7"], input: "skip\n" },
+      { args: ["play-final-answer", "--seed", "259"], input: "answer 4 5 6\n" },
+      { args: ["play-guess", "--seed", "259"], input: "guess 1 2 3\n" },
+      { args: ["play-guessing-response", "--seed", "259"], input: "skip\n" },
     ]);
     expect(finalAnswers).toMatch(/^Winner: player \d$/m);
     expect(guess).toMatch(/^Shown: /m);

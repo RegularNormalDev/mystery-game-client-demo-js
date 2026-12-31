@@ -129,7 +129,7 @@
     "  --players N           Number of players (default 4)",
     "  --flow F              For scenario and scale: final-answer or",
     "                        guessing-response (default final-answer)",
-    "  --seed N              Repeat the same random draws",
+    "  --seed N              Repeat the same random draws: a whole number, or a full seed of 64 characters",
     "  --debug               Write JSON debug lines to stderr",
     "",
     "Options of play-match, play-final-answer and settings:",
@@ -170,6 +170,7 @@
   "errors": {
     "unknownOption": "unknown option \"{word}\"",
     "expectedWholeNumber": "expected a whole number for --{name}, got \"{value}\"",
+    "expectedSeed": "--{name} expects a whole number such as 7, or a full seed of 64 characters from 0 to 9 and a to f, got \"{value}\"",
     "expectedTime": "--{name} expects off, slow, medium, fast, turbo or seconds, got \"{value}\"",
     "unknownCommand": "unknown command \"{command}\": type help for the commands",
     "unknownFlow": "unknown flow \"{flow}\": expected one of {names}",

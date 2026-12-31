@@ -30,9 +30,9 @@ const ELIMINATED = "answer 1 2\n";
 test.describe("sequential-main-turn: play", () => {
   test("M4 S1 S2 S3 S4 S5 S8 the turns go around, and responses follow the guesser", async () => {
     const { game, shown } = await thirdShowsYourGuess();
-    // Seed 7: you guess 1 2 and both skip; then players 2 and 3 guess.
+    // Seed 259: you guess 1 2 and both skip; then players 2 and 3 guess.
     const [three, four, afterShow] = await playGames([
-      { args: match("7", 3, "1"), input: "guess 1 2\nskip\nskip\n" },
+      { args: match("259", 3, "1"), input: "guess 1 2\nskip\nskip\n" },
       { args: match("26", 4, "1"), input: ELIMINATED },
       game,
     ]);
@@ -70,7 +70,7 @@ test.describe("sequential-main-turn: play", () => {
         args: [
           "play-final-answer",
           "--seed",
-          "7",
+          "259",
           "--players",
           "3",
           "--position",
@@ -85,7 +85,7 @@ test.describe("sequential-main-turn: play", () => {
     // player 2 is out too, only 3 and 4 play.
     const actors = [...after.matchAll(/^Player (\d) (?:guesses|answers) /gm)];
     expect(actors.map(([, position]) => Number(position))).toEqual([
-      2, 3, 4, 2, 3, 4, 2, 3, 4, 3, 4, 3,
+      2, 3, 4, 2, 3, 4, 3, 4, 3, 4, 3, 4,
     ]);
     expect(after).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
     expect(lastLeft).toMatch(/^Player 1 answers [\d ]+: Eliminated$/m);
@@ -96,25 +96,25 @@ test.describe("sequential-main-turn: play", () => {
   });
 
   test("S7 I3 a refused response is asked again, and a won match asks nobody", async () => {
-    const { finalAnswerSet } = await dealOf(match("7", 3, "1"));
-    // Seed 12: player 1 guesses 6 2, and player 2 holds 2.
+    const { finalAnswerSet } = await dealOf(match("259", 3, "1"));
+    // Seed 2: player 1 guesses 1 9, and player 2 holds 9.
     const [refused, won] = await playGames([
-      { args: match("12", 3, "2"), input: "skip\n2\n" },
+      { args: match("2", 3, "2"), input: "skip\n9\n" },
       {
-        args: match("7", 3, "1"),
+        args: match("259", 3, "1"),
         input: `answer ${finalAnswerSet.join(" ")}\n`,
       },
     ]);
     expect(refused).toContain("a matching item must be shown. Try again.");
-    expect(refused).toMatch(/^Player 1 guesses 6 2: player 2 shows 2$/m);
+    expect(refused).toMatch(/^Player 1 guesses 1 9: player 2 shows 9$/m);
     expect(won).toContain("Winner: player 1");
     expect(won.indexOf("Your turn", won.indexOf("Winner"))).toBe(-1);
   });
 
   test("R1 R3 the time runs out for a response and for a main turn", async () => {
-    // Seed 1: player 1 guesses 2 4, which player 2 does not hold.
+    // Seed 11: player 1 guesses 6 5, which player 2 does not hold.
     const stdout = await playOnTheClock(
-      [...match("1", 3, "2"), "--turn-time", "1", "--response-time", "1"],
+      [...match("11", 3, "2"), "--turn-time", "1", "--response-time", "1"],
       [
         { after: "You have 1 seconds.", wait: 2000, line: "skip" },
         { after: "You have 1 seconds.", wait: 2000, line: "guess 1 2" },
@@ -124,7 +124,7 @@ test.describe("sequential-main-turn: play", () => {
       "Time is up: your move came too late and was not sent.",
     );
     expect(stdout).toMatch(
-      /^Player 1 guesses 2 4: player 2 skips, player 3 shows an item$/m,
+      /^Player 1 guesses 6 5: player 2 skips, player 3 shows an item$/m,
     );
     expect(stdout).toContain("Player 2 ran out of time and lost the turn.");
     expect(stdout).toMatch(

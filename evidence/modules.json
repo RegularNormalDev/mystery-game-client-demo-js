@@ -2,7 +2,7 @@
   "modules": [
     {
       "name": "guess",
-      "spec": "engine/prototype/deliverable4/interaction5/action/guess-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/action/guess-pseudocode.md",
       "clientEvidence": ["test/e2e/guess.spec.ts"],
       "clientUnreachable": {
         "T5": "activeOrPassive is not part of the engine's public API",
@@ -11,9 +11,9 @@
         "T18": "it needs two deals that differ in one Player Set only, and a seed deals the whole partition",
         "T20": "the client plays GuessAction through a game session; no command calls its methods one by one",
         "T21": "the client plays GuessAction through a game session; no command calls its methods one by one",
-        "T22": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; a seed is a whole number",
+        "T22": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; --seed takes only what can be a real seed",
         "T24": "the client plays GuessAction through a game session; no command calls its methods one by one",
-        "M8": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; a seed is a whole number",
+        "M8": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; --seed takes only what can be a real seed",
         "P1": "the client always plays a dealt partition, which has a Final Answer Set",
         "P2": "the client has no command that calls startMainAction, and the case only checks an assert",
         "P3": "an assert that a correct game never breaks: the engine stops the responses at the first shown item",
@@ -24,7 +24,7 @@
     },
     {
       "name": "item-collection",
-      "spec": "engine/prototype/deliverable4/interaction5/item/item-collection-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/item/item-collection-pseudocode.md",
       "clientEvidence": ["test/e2e/item-collection.spec.ts"],
       "clientUnreachable": {
         "T8": "no output can show a value after the call; the engine tests cover it"
@@ -32,7 +32,7 @@
     },
     {
       "name": "final-answer",
-      "spec": "engine/prototype/deliverable4/interaction5/action/final-answer-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/action/final-answer-pseudocode.md",
       "clientEvidence": ["test/e2e/final-answer.spec.ts"],
       "clientUnreachable": {
         "P1": "the client always builds a Global Item Set that holds the Final Answer Set",
@@ -53,7 +53,7 @@
     },
     {
       "name": "guessing-response",
-      "spec": "engine/prototype/deliverable4/interaction5/action/guessing-response-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/action/guessing-response-pseudocode.md",
       "clientEvidence": ["test/e2e/guessing-response.spec.ts"],
       "clientUnreachable": {
         "T12": "no output can show a value after the call; the engine tests cover it",
@@ -73,7 +73,7 @@
     },
     {
       "name": "match",
-      "spec": "engine/prototype/deliverable4/interaction5/match/match-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/match/match-pseudocode.md",
       "clientEvidence": ["test/e2e/match.spec.ts"],
       "clientUnreachable": {
         "O1": "positions under the fixed random states, and their statistics",
@@ -102,12 +102,13 @@
         "P17": "asserts that a correct game never breaks",
         "V16": "the client does not print the allowed moves; a response is only accepted or refused",
         "V15": "the client does not print the allowed moves; a response is only accepted or refused",
-        "V17": "the client does not print the allowed moves; a response is only accepted or refused"
+        "V17": "the client does not print the allowed moves; a response is only accepted or refused",
+        "V20": "the terminal has one player and no command to mark a player as away"
       }
     },
     {
       "name": "turn",
-      "spec": "engine/prototype/deliverable4/interaction5/turn/turn-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/turn/turn-pseudocode.md",
       "clientEvidence": ["test/e2e/turn.spec.ts"],
       "clientUnreachable": {
         "T1": "a made-up turn type: the client plays the sequential main turn only",
@@ -130,12 +131,14 @@
         "T8": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
         "T10": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
         "I3": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
-        "L1": "the client always passes both limits to createTimeLimits"
+        "L1": "the client always passes both limits to createTimeLimits",
+        "T14": "playForAway is internal, and the turn spec uses a made-up turn type",
+        "T15": "playForAway is internal, and the turn spec uses a made-up turn type"
       }
     },
     {
       "name": "main-turn",
-      "spec": "engine/prototype/deliverable4/interaction5/turn/main-turn-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/turn/main-turn-pseudocode.md",
       "clientEvidence": [],
       "clientUnreachable": {
         "M1": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
@@ -169,12 +172,13 @@
         "P2": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
         "P3": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
         "P4": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
-        "P5": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one"
+        "P5": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
+        "L2": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one"
       }
     },
     {
       "name": "sequential-main-turn",
-      "spec": "engine/prototype/deliverable4/interaction5/turn/sequential-main-turn-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/turn/sequential-main-turn-pseudocode.md",
       "clientEvidence": ["test/e2e/sequential-main-turn.spec.ts"],
       "clientUnreachable": {
         "M12": "they need the bots to move at a given moment, which a seed does not choose",
@@ -198,12 +202,16 @@
         "P8": "asserts that a correct game never breaks",
         "I4": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown",
         "N1": "positionsAfter is internal: the order of the responses leaves out the guesser",
-        "N2": "positionsAfter is internal: the order of the responses leaves out the guesser"
+        "N2": "positionsAfter is internal: the order of the responses leaves out the guesser",
+        "A1": "the terminal has one player and no command to mark a player as away",
+        "A2": "the terminal has one player and no command to mark a player as away",
+        "A3": "the terminal has one player and no command to mark a player as away",
+        "A4": "the terminal has one player and no command to mark a player as away"
       }
     },
     {
       "name": "sub-turn",
-      "spec": "engine/prototype/deliverable4/interaction5/turn/sub-turn-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/turn/sub-turn-pseudocode.md",
       "clientEvidence": [],
       "clientUnreachable": {
         "G1": "every case uses a made-up action (Ask); the guess evidence shows the same rules with a real one",
@@ -235,7 +243,7 @@
     },
     {
       "name": "game-settings",
-      "spec": "engine/prototype/deliverable4/interaction5/game/game-settings-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/game/game-settings-pseudocode.md",
       "clientEvidence": ["test/e2e/game-settings.spec.ts"],
       "clientUnreachable": {
         "C1": "the client always gives a Global Item Set size, so the engine never works it out",
@@ -259,15 +267,22 @@
         "I16": "the client has no option for a limit of main turns",
         "I10": "the client has no option for the turn type",
         "C5": "the client always fills the other seats with bots, and this case has none",
-        "V1": "the client is one player ID; V9, the client with bots, is shown"
+        "V1": "the client is one player ID; V9, the client with bots, is shown",
+        "C8": "the client does not print the registry of the engine",
+        "V13": "made-up main actions: the client offers only guess and final answer",
+        "I17": "made-up main actions: the client offers only guess and final answer",
+        "I18": "made-up main actions: the client offers only guess and final answer",
+        "V14": "the client does not add actions or turn types to the registry",
+        "I19": "the client does not add actions or turn types to the registry",
+        "I20": "the client does not add actions or turn types to the registry"
       }
     },
     {
       "name": "game-session",
-      "spec": "engine/prototype/deliverable4/interaction5/game/game-session-pseudocode.md",
+      "spec": "engine/prototype/deliverable5/interaction4/game/game-session-pseudocode.md",
       "clientEvidence": ["test/e2e/game-session.spec.ts"],
       "clientUnreachable": {
-        "S2": "the client cannot pass the fixed random states; a seed is a whole number",
+        "S2": "the client cannot pass the fixed random states; --seed takes only what can be a real seed",
         "S3": "a client cannot change the settings of a running game",
         "S4": "positionOfPlayer is not shown by the client, which is one player",
         "S7": "statistics over 200 games; the engine tests cover them",
@@ -304,7 +319,107 @@
         "T3": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown",
         "M1": "bots answer the client's guess at once, so it never sees its own sub turn open",
         "V1": "the client does not print the allowed moves; a response is only accepted or refused",
-        "G4": "the client does not print the allowed moves; a response is only accepted or refused"
+        "G4": "the client does not print the allowed moves; a response is only accepted or refused",
+        "V8": "the terminal does not show the seat states",
+        "V9": "the terminal does not show the seat states",
+        "K1": "the terminal does not call tick: it asks for a view when the time ends",
+        "K2": "the terminal does not call tick: it asks for a view when the time ends",
+        "K3": "the terminal does not call tick: it asks for a view when the time ends",
+        "K4": "the terminal does not call tick: it asks for a view when the time ends",
+        "K5": "the terminal does not call tick: it asks for a view when the time ends",
+        "K6": "the terminal does not call tick: it asks for a view when the time ends",
+        "R1": "the terminal has no command to pause a game",
+        "R2": "the terminal has no command to pause a game",
+        "R3": "the terminal has no command to pause a game",
+        "R4": "the terminal has no command to pause a game",
+        "R5": "the terminal has no command to pause a game",
+        "R6": "the terminal has no command to pause a game",
+        "R7": "the terminal has no command to pause a game",
+        "R8": "the terminal has no command to pause a game",
+        "R9": "the terminal has no command to pause a game",
+        "R10": "the terminal has no command to pause a game",
+        "R11": "the terminal has no command to pause a game",
+        "I10": "the terminal has no command to pause a game",
+        "I11": "the terminal has no command to pause a game",
+        "I12": "the terminal has no command to pause a game",
+        "I13": "the terminal has no command to pause a game",
+        "I14": "the terminal has no command to pause a game",
+        "A1": "the terminal has one player and no command to mark a player as away",
+        "A2": "the terminal has one player and no command to mark a player as away",
+        "A3": "the terminal has one player and no command to mark a player as away",
+        "A4": "the terminal has one player and no command to mark a player as away",
+        "A5": "the terminal has one player and no command to mark a player as away",
+        "A6": "the terminal has one player and no command to mark a player as away",
+        "A7": "the terminal has one player and no command to mark a player as away",
+        "A8": "the terminal has one player and no command to mark a player as away",
+        "A9": "the terminal has one player and no command to mark a player as away",
+        "A10": "the terminal has one player and no command to mark a player as away",
+        "A11": "the terminal has one player and no command to mark a player as away",
+        "A12": "the terminal has one player and no command to mark a player as away",
+        "I18": "the terminal has one player and no command to mark a player as away",
+        "I19": "the terminal has one player and no command to mark a player as away",
+        "I24": "the terminal has one player and no command to mark a player as away",
+        "I26": "the terminal has one player and no command to mark a player as away",
+        "W1": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W2": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W3": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W4": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W5": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W6": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W7": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W8": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "W9": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "I20": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "I25": "the terminal has no command to hand a seat to a bot, or to take it back",
+        "I21": "the terminal has no seat calls: away, present, replaced or reclaimed",
+        "I22": "the terminal has no seat calls: away, present, replaced or reclaimed",
+        "L1": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L2": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L3": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L4": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L5": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L6": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L7": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L8": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L9": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "L10": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "I23": "the terminal has one player and no command to mark a player as away, so no game pauses by itself",
+        "E1": "the terminal has no command to save a game or bring it back",
+        "E2": "the terminal has no command to save a game or bring it back",
+        "E3": "the terminal has no command to save a game or bring it back",
+        "E4": "the terminal has no command to save a game or bring it back",
+        "E5": "the terminal has no command to save a game or bring it back",
+        "E6": "the terminal has no command to save a game or bring it back",
+        "E7": "the terminal has no command to save a game or bring it back",
+        "E8": "the terminal has no command to save a game or bring it back",
+        "E9": "the terminal has no command to save a game or bring it back",
+        "E10": "the terminal has no command to save a game or bring it back",
+        "E11": "the terminal has no command to save a game or bring it back",
+        "E12": "the terminal has no command to save a game or bring it back",
+        "E13": "the terminal has no command to save a game or bring it back",
+        "E14": "the terminal has no command to save a game or bring it back",
+        "I15": "the terminal has no command to save a game or bring it back",
+        "I16": "the terminal has no command to save a game or bring it back",
+        "I17": "the terminal has no command to save a game or bring it back",
+        "I27": "the terminal has no command to save a game or bring it back",
+        "P1": "the terminal has no command to write or show a replay log",
+        "P2": "the terminal has no command to write or show a replay log",
+        "P3": "the terminal has no command to write or show a replay log",
+        "P4": "the terminal has no command to write or show a replay log",
+        "P5": "the terminal has no command to write or show a replay log",
+        "P6": "the terminal has no command to write or show a replay log",
+        "P7": "the terminal has no command to write or show a replay log",
+        "P8": "the terminal has no command to write or show a replay log",
+        "P9": "the terminal has no command to write or show a replay log",
+        "P10": "the terminal has no command to write or show a replay log",
+        "P11": "the terminal has no command to write or show a replay log",
+        "P12": "the terminal has no command to write or show a replay log",
+        "P13": "the terminal has no command to write or show a replay log",
+        "P14": "the terminal has no command to write or show a replay log",
+        "P15": "the terminal has no command to write or show a replay log",
+        "P16": "the terminal has no command to write or show a replay log",
+        "P17": "the terminal has no command to write or show a replay log",
+        "I28": "the terminal has no command to write or show a replay log"
       }
     }
   ]

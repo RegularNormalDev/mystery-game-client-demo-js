@@ -23,10 +23,11 @@ import type {
   GameUpdate,
   MoveResult,
 } from "../../../src/core/client-game.ts";
+import { seedOf } from "../../../src/shared/game/seed.ts";
 import type { GameSettings } from "mystery-game-engine";
 
 const ID = "ana";
-// The smallest match. With seed 1 the Final Answer Set is 2, the player at 1
+// The smallest match. With this seed the Final Answer Set is 2, the player at 1
 // holds 1 and the bot at 2 holds 3.
 const smallest = {
   globalSize: 3,
@@ -34,12 +35,13 @@ const smallest = {
   playerCount: 2,
   playerSetSize: 1,
 };
+const SEED = seedOf("2");
 const seated = { position: 1, turnTime: null, responseTime: null };
 const guess = (...move: number[]) => ({ kind: GuessAction, move });
 const answer = (...move: number[]) => ({ kind: FinalAnswerAction, move });
 const SKIP = { type: ResponseType.Skip };
 
-function started(settings: GameSettings, seed = 1): ClientGame {
+function started(settings: GameSettings, seed = SEED): ClientGame {
   const game = startClientGame(settings, ID, 0, seed);
   if (isInvalid(game)) {
     throw new Error(`expected a game, got: ${game.reason}`);
@@ -57,14 +59,19 @@ function updateOf(result: MoveResult): GameUpdate {
 describe("startClientGame", () => {
   test("gives the engine's reason when it cannot play", () => {
     const alone = matchGame(ID, { ...smallest, playerCount: 1 }, seated);
-    assert.deepEqual(startClientGame(alone, ID, 0, 1), {
+    assert.deepEqual(startClientGame(alone, ID, 0, SEED), {
       status: "Invalid",
       reason: "at least 2 players are needed",
     });
   });
 
   test("refuses a player ID that is not in the settings", () => {
-    const game = startClientGame(matchGame(ID, smallest, seated), "eva", 0, 1);
+    const game = startClientGame(
+      matchGame(ID, smallest, seated),
+      "eva",
+      0,
+      SEED,
+    );
     assert.ok(isInvalid(game));
   });
 });
@@ -182,7 +189,7 @@ describe("the tutorials", () => {
 describe("a seed", () => {
   test("gives the same game again", () => {
     const play = () => {
-      const game = started(matchGame(ID, smallest, seated), 77);
+      const game = started(matchGame(ID, smallest, seated), seedOf("77"));
       sendClientMove(game, guess(3), 0);
       return lookAtGame(game, 0);
     };
