@@ -1,5 +1,5 @@
 // Evidence that the engine's final-answer cases hold from the client side.
-// Each case of engine/prototype/deliverable4/interaction5/action/final-answer is typed into
+// Each case of engine/prototype/deliverable5/interaction4/action/final-answer is typed into
 // the browser terminal as a judge command, and a screenshot of the result is
 // attached to the report. The Global Item Set is 1 to 9, as in the spec.
 //
@@ -227,7 +227,7 @@ test.describe("final-answer: play", () => {
 // seed in which the bots before you give an incorrect Final Answer. A first
 // run reads the Final Answer Set, then the same seed is played again with the
 // answer the case needs. The output is attached as the evidence.
-const MATCH_SEED = "7";
+const MATCH_SEED = "259";
 const GLOBAL_ITEMS = 10;
 // One answer of each size up to 3: the wrong sizes are asked again.
 const ANY_SIZE = "1\n1 2\n1 2 3\n";

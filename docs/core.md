@@ -30,13 +30,14 @@ import {
 } from "mystery-game-client/core";
 import type { GameUpdate } from "mystery-game-client/core";
 
-const LARGEST_SEED = 2147483646;
 const secondsNow = () => Date.now() / 1000;
 
 /** Secret and random, because every random choice of the game follows from it. */
-function newSeed(): number {
-  const [drawn = 0] = crypto.getRandomValues(new Uint32Array(1));
-  return (drawn % LARGEST_SEED) + 1;
+function newSeed(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
 }
 
 const sizes = {
@@ -77,7 +78,7 @@ export function guess(items: readonly number[]): void {
 }
 ```
 
-There are four games: `matchGame` is the complete one, `finalAnswerGame` has only Final Answers, and `guessGame` and `guessingResponseGame` are tutorials of one turn. In `guessingResponseGame` the person responds from position 2 (`FIRST_RESPONDER_POSITION`), or from a later one that you pass as its third argument; position 1 (`GUESSER_POSITION`) is the bot's guess. The seed must be a whole number from 1 to 2147483646. The same seed, settings and moves give the same game.
+There are four games: `matchGame` is the complete one, `finalAnswerGame` has only Final Answers, and `guessGame` and `guessingResponseGame` are tutorials of one turn. In `guessingResponseGame` the person responds from position 2 (`FIRST_RESPONDER_POSITION`), or from a later one that you pass as its third argument; position 1 (`GUESSER_POSITION`) is the bot's guess. The seed is a text of 64 characters, each one from `0` to `9` or from `a` to `f`. The same seed, settings and moves give the same game. In a test, a short one is easier to read: `"7".padStart(64, "0")`. Never use one in a real game, because it is easy to guess.
 
 ## The welcome
 

@@ -27,9 +27,9 @@ const smallest = {
   "player-set": 1,
   position: 1,
 };
-// The sets of the smallest match with the random source of makeContext(1),
-// so a test can aim: the Final Answer Set is 2, the client holds 1 and the
-// bot at 2 holds 3.
+// What this seed deals in the smallest match, so a test can aim: the Final
+// Answer Set, the item of the client, and the one of the bot at 2.
+const SEED = "2";
 const answer = 2;
 const own = 1;
 const ofBot = 3;
@@ -41,7 +41,7 @@ async function play(
   const terminal = new FakeTerminal(replies);
   const events: Record<string, unknown>[] = [];
   const context = {
-    ...makeContext(1, terminal),
+    ...makeContext(SEED, terminal),
     debugLog: (event: string, fields?: Record<string, unknown>) =>
       events.push({ event, ...fields }),
   };
@@ -180,9 +180,9 @@ describe("play-match", () => {
   test("a seed the engine rejects gets no welcome either", async () => {
     const terminal = new FakeTerminal([]);
     const options = { ...defaultOptions(), ...smallest };
-    await playMatch(options, makeContext(0, terminal));
+    await playMatch(options, makeContext("abc", terminal));
     assert.deepEqual(terminal.lines, [
-      "Cannot play: the seed must be a whole number from 1 to 2147483646",
+      "Cannot play: the seed must be a text of 64 characters, each one from 0 to 9 or from a to f",
     ]);
   });
 
@@ -226,14 +226,14 @@ class SlowTerminal extends FakeTerminal {
 async function playTimed(replies: readonly Answer[], secondsPerMove: number) {
   const clock = new FakeClock(100);
   const terminal = new SlowTerminal(replies, clock, secondsPerMove);
-  const context = { ...makeContext(1, terminal), now: clock.now };
+  const context = { ...makeContext(SEED, terminal), now: clock.now };
   const options = { ...defaultOptions(), ...smallest, "turn-time": 10 };
   await playMatch(options, context);
   return terminal.lines;
 }
 
 describe("play-match with color", () => {
-  const painted = { ...makeContext(1, new FakeTerminal([])) };
+  const painted = { ...makeContext(SEED, new FakeTerminal([])) };
 
   async function playPainted(replies: readonly Answer[], extra: object) {
     const clock = new FakeClock(100);
@@ -273,9 +273,7 @@ describe("play-match with color", () => {
     );
     const refused = await playPainted(
       ["", "answer 1 2 3 4 5", `answer ${answer}`],
-      {
-        "turn-time": 100,
-      },
+      { "turn-time": 100 },
     );
     assert.ok(
       refused.some((line) => line.startsWith("\u001b[1;31mInvalid move: ")),
@@ -345,7 +343,7 @@ async function playAnimated(
   const terminal = new CountdownTerminal(["", ...replies], clock);
   const { animation, delays } = recordingAnimation();
   const context = {
-    ...makeContext(1, terminal),
+    ...makeContext(SEED, terminal),
     now: clock.now,
     animation,
   };
@@ -410,7 +408,7 @@ describe("play-match with animation", () => {
     // Each wait moves the clock on, as a real one would.
     const sleep = async (ms: number) => clock.advance(ms / 1000);
     const context = {
-      ...makeContext(1, terminal),
+      ...makeContext(SEED, terminal),
       now: clock.now,
       animation: createAnimation({ speed: 1, sleep }),
     };
@@ -447,7 +445,7 @@ describe("play-match with animation", () => {
       },
     });
     const context = {
-      ...makeContext(1, waitingTerminal),
+      ...makeContext(SEED, waitingTerminal),
       now: clock.now,
       animation: recordingAnimation().animation,
     };
@@ -461,7 +459,7 @@ describe("play-match with animation", () => {
     const clock = new FakeClock(100);
     const terminal = new CountdownTerminal([], clock);
     const context = {
-      ...makeContext(1, terminal),
+      ...makeContext(SEED, terminal),
       now: clock.now,
       animation: recordingAnimation().animation,
     };
@@ -503,7 +501,7 @@ describe("play-match with animation", () => {
     );
   });
 
-  // Seed 1 with these sizes: player 1 guesses 6, player 2 skips, then the
+  // The same seed with these sizes: player 1 guesses 6, player 2 skips, then the
   // client at 3 holds no 6 and skips too.
   const thirdSeat = {
     global: 6,

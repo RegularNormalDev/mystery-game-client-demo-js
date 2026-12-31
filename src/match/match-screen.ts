@@ -22,6 +22,6 @@ export const MATCH_SCREEN: FlowScreen = {
     SEED_FIELD,
     DEBUG_FIELD,
   ],
-  refusal: (options) => refusalOf(matchGameOf(options), options.seed ?? 1),
+  refusal: (options) => refusalOf(matchGameOf(options), options.seed),
   play: playMatch,
 };

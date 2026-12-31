@@ -110,7 +110,7 @@ describe("runProgram", () => {
 });
 
 describe("animation", () => {
-  const match = "play-match --seed 4 --players 2 --position 1 --turn-time 60";
+  const match = "play-match --seed 62 --players 2 --position 1 --turn-time 60";
   // On the key terminal a match waits for Enter after its welcome.
   const typed = `${match}\r\ranswer 1 2 3\rexit\r`;
 

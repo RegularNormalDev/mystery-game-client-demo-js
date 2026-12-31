@@ -20,7 +20,25 @@ describe("parseCommandLine", () => {
     assert.equal(parsed.command, "scenario");
     assert.equal(parsed.options.global, 5);
     assert.equal(parsed.options.answer, "incorrect");
-    assert.equal(parsed.options.seed, 9);
+    assert.equal(parsed.options.seed, "9");
+  });
+
+  test("a seed is a whole number or a full seed, kept as it was typed", () => {
+    const seedIn = (word: string) =>
+      parseCommandLine(["scenario", "--seed", word]).options.seed;
+    const full = "0123456789abcdef".repeat(4);
+    for (const word of ["7", "007", "12345678901234567890", full]) {
+      assert.equal(seedIn(word), word);
+    }
+  });
+
+  test("a word no seed can have is a usage error, the engine's own test seeds too", () => {
+    for (const word of ["-1", "1.5", "ABC", "AlwaysHighest"]) {
+      assert.throws(() => parseCommandLine(["scenario", "--seed", word]), {
+        message: `--seed expects a whole number such as 7, or a full seed of 64 characters from 0 to 9 and a to f, got "${word}"`,
+      });
+    }
+    assert.throws(() => parseCommandLine(["scenario", "--seed"]));
   });
 
   test("--keys is a flag like --debug", () => {

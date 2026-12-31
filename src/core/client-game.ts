@@ -70,14 +70,15 @@ export type MoveResult =
  *
  * @param playerId One of the settings.
  * @param now In seconds, as every other time.
- * @param seed A whole number from 1 to 2147483646, random and secret (D114).
+ * @param seed 64 characters, each one from 0 to 9 or from a to f, from a
+ *   secure random source and secret (D124, D125).
  * @returns Invalid with the engine's reason: there is no game.
  */
 export function startClientGame(
   settings: GameSettings,
   playerId: string,
   now: number,
-  seed: unknown,
+  seed: string,
 ): ClientGame | Invalid {
   const session = startGameSession(settings, now, seed);
   if (isInvalid(session)) {

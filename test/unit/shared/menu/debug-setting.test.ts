@@ -22,7 +22,7 @@ async function playWithDebug(screen: FlowScreen, ...keys: readonly Key[]) {
   );
   const asked: boolean[] = [];
   const session = {
-    makeContext: (seed: number, shown: KeyTerminal, debug: boolean) => {
+    makeContext: (seed: string, shown: KeyTerminal, debug: boolean) => {
       asked.push(debug);
       return makeContext(seed, shown);
     },

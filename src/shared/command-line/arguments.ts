@@ -25,7 +25,8 @@ export type OtherOptions = {
   /** Client response name, for the guessing flow. */
   readonly response: string;
   /** Makes the run repeatable. */
-  readonly seed: number | undefined;
+  /** As typed: a short whole number, or the 64 characters of a full one. */
+  readonly seed: string | undefined;
   /** Writes JSON debug lines to stderr. */
   readonly debug: boolean;
   /** Reads raw keys from stdin, as the browser terminal sends them. */
@@ -125,7 +126,7 @@ const OTHER_READERS: OptionReaders<OtherOptions> = {
   response: (_name, word) => ({ response: word ?? "" }),
   subsets: (_name, word) => ({ subsets: word ?? "" }),
   find: (_name, word) => ({ find: word ?? "" }),
-  seed: (name, word) => ({ seed: wholeNumber(name, word) }),
+  seed: (name, word) => ({ seed: seedText(name, word) }),
   responder: (name, word) => ({ responder: wholeNumber(name, word) }),
   show: (name, word) => ({ show: wholeNumber(name, word) }),
   position: (name, word) => ({ position: wholeNumber(name, word) }),
@@ -261,6 +262,18 @@ function wholeNumbers(
     return [];
   }
   return (word ?? "").split(",").map((part) => wholeNumber(name, part));
+}
+
+/**
+ * Only the characters that a seed can have: the engine says whether it is one.
+ *
+ * @throws {Error} For any other word.
+ */
+function seedText(name: string, word = ""): string {
+  if (!/^[0-9a-f]+$/.test(word)) {
+    throw new Error(text("errors.expectedSeed", { name, value: word }));
+  }
+  return word;
 }
 
 /** @throws {Error} When the word is not a whole number. */

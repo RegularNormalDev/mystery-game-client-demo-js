@@ -192,7 +192,7 @@ test.describe("menu", () => {
 });
 
 test("play-guess asks again for a refused guess", async () => {
-  const args = ["play-guess", "--seed", "4"];
+  const args = ["play-guess", "--seed", "62"];
   const { stdout, code } = await runCli(args, "guess 1 1 2\nguess 1 2 3\n");
   expect(stdout).toContain("Invalid guess: duplicate item. Try again.");
   expect(stdout).toContain("Shown: ");
@@ -200,7 +200,7 @@ test("play-guess asks again for a refused guess", async () => {
 });
 
 test("play-match is played to a winner through the engine", async () => {
-  const args = ["play-match", "--seed", "4", "--players", "2"];
+  const args = ["play-match", "--seed", "62", "--players", "2"];
   const { stdout, code } = await runCli(args, "answer 1 2\nanswer 1 2 3\n");
   expect(stdout).toContain("Invalid move: size differs from the Final Answer");
   expect(stdout).toMatch(/Winner: player \d/);
@@ -211,7 +211,7 @@ test("play-match reminds the sets once per turn, not after a refused move", asyn
   const args = [
     "play-match",
     "--seed",
-    "4",
+    "62",
     "--players",
     "2",
     "--position",
