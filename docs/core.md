@@ -160,6 +160,79 @@ Each of these takes the game of anybody in it, and answers `Valid`, or `Invalid`
 
 `facts.seatStates` has one state for each position: `Present`, `Away` or `Bot`. A player who must act loses that turn as soon as they are marked as away. To decide first what to do, pause the game before.
 
+## A table: when a player goes away
+
+An app with several people can leave this to a table. It says who sits where, pauses the game while something is decided, and lets it go on:
+
+```ts
+const table = openTable(anaGame, { voteTime: 30 }, now);
+if (!isInvalid(table)) {
+  playerLeft(table, "eva", now); // the connection of eva is lost
+  tableFacts(table, now).vote; // the others vote on what to do
+  castVote(table, "ana", { vote: 1, choice: AwayChoice.Bot }, now);
+  playerIsBack(table, "eva", now); // also when a bot had their seat
+}
+```
+
+- `voteTime` is the seconds of each vote. With null nobody votes: the turns of who left pass, until they are back.
+- The choices are `Wait` (the game stays paused), `PassTurns` and `Bot`. The one with the most votes wins; with a tie or no votes, the turns pass.
+- Everyone present votes, also who is eliminated. A vote ends when all of them have voted, when its time ends, or when the player is back. If a second player leaves meanwhile, a vote about them follows.
+- Waiting has no limit: `endWait(table, playerId, now)` ends it, and the turns of the player pass.
+- `pauseTable(table, now)` and `resumeTable(table, now)` pause the game for any other reason. A saved game that came back needs `resumeTable` too.
+- Call `tickTable(table, now)` every second, instead of `tickGame`. When it gives `true`, something changed for everyone.
+
+`table.people` has everyone's own `game`, to look at and to send moves with. With a table, use its functions and not the ones of the section before, so that a vote and a pause do not get in each other's way.
+
+## On several machines
+
+One machine, the host, plays the game of a table. The others, the guests, only get what their player may see. The core writes and reads the messages, and your app carries them, for example over a WebSocket or WebRTC, as JSON.
+
+On the host:
+
+```ts
+// After the start, and after every call that changed something.
+send(updateLetters(table, now));
+
+// When a message comes. Your app knows from the connection who sent it.
+send(receiveFromGuest(table, "eva", JSON.parse(text), now));
+
+function send(letters: readonly Letter[]): void {
+  for (const { playerId, message } of letters) {
+    connections.get(playerId)?.send(JSON.stringify(message));
+  }
+}
+```
+
+On a guest:
+
+```ts
+const guest = openGuest();
+
+function onMessage(text: string): void {
+  const news = receiveFromHost(guest, JSON.parse(text), secondsNow());
+  if (news?.type === HostMessageType.Update) {
+    draw(news.update); // the same update as in a game on this machine
+    drawVote(news.table.vote);
+  } else if (news !== null) {
+    showProblem(news.status, news.reason); // the last message changed nothing
+  }
+}
+
+// What the person chose, with the facts they saw.
+socket.send(
+  JSON.stringify(mainActionMessage(facts, ActionName.Guess, [1, 2, 3])),
+);
+```
+
+- `responseMessage(facts, response)` answers a guess, and `voteMessage(vote.number, choice)` votes.
+- The host's own person can play in the same way, with messages that never leave the machine.
+- An update has the whole game, so after a lost connection the next one is enough. A guest that starts again calls `openGuest`.
+- Machines do not have the same clock. A message says how many seconds are left, and `receiveFromHost` gives the times on the guest's clock.
+- `receiveFromGuest` checks everything it gets, and answers `Refused` with the engine's reason, `TooLate` or `NotUnderstood`. A move counts only for the turn its person saw.
+- Positions stand for people in the messages, never player IDs. Your app sends the names.
+
+Your app still does the connections, who each player is, removing somebody, and keeping saved games.
+
 ## Save a game and show it again
 
 `saveClientGame(game, now)` gives a `SavedGame`, plain data that you can write with `JSON.stringify`. `restoreClientGame(saved, playerId, now)` brings the game back, here or on another machine. An unfinished game comes back paused: let the others join, and call `resumeGame`.

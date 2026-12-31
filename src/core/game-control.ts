@@ -11,7 +11,7 @@ import {
   resume,
   tick,
 } from "mystery-game-engine";
-import type { Check } from "mystery-game-engine";
+import type { Check, PlayerId } from "mystery-game-engine";
 
 import type { ClientGame } from "./client-game.ts";
 
@@ -69,7 +69,7 @@ export function tickGame({ session }: ClientGame, now: number): boolean {
  */
 export function markPlayerAway(
   { session }: ClientGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return markAway(session, playerId, now);
@@ -85,7 +85,7 @@ export function markPlayerAway(
  */
 export function markPlayerPresent(
   { session }: ClientGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return markPresent(session, playerId, now);
@@ -101,7 +101,7 @@ export function markPlayerPresent(
  */
 export function replacePlayerWithBot(
   { session }: ClientGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return replaceWithBot(session, playerId, now);
@@ -117,7 +117,7 @@ export function replacePlayerWithBot(
  */
 export function reclaimPlayerSeat(
   { session }: ClientGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return reclaimSeat(session, playerId, now);

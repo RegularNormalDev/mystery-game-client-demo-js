@@ -8,7 +8,7 @@ import {
   completeGame,
   createTimeLimits,
 } from "mystery-game-engine";
-import type { GameSettings } from "mystery-game-engine";
+import type { GameSettings, PlayerId } from "mystery-game-engine";
 
 export type GameSizes = {
   readonly globalSize: number;
@@ -79,7 +79,7 @@ export type GroupBlocks = Pick<PlayBlocks, "turnTime" | "responseTime"> & {
  *   { positions: null, turnTime: 60, responseTime: 30 }).botCount; // 1
  */
 export function groupGame(
-  playerIds: readonly string[],
+  playerIds: readonly PlayerId[],
   sizes: GameSizes,
   { positions, turnTime, responseTime }: GroupBlocks,
 ): GameSettings {

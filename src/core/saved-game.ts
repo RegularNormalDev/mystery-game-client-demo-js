@@ -7,7 +7,12 @@ import {
   isInvalid,
   restoreSession,
 } from "mystery-game-engine";
-import type { Invalid, ReplayLog, Snapshot } from "mystery-game-engine";
+import type {
+  Invalid,
+  PlayerId,
+  ReplayLog,
+  Snapshot,
+} from "mystery-game-engine";
 
 import { gameOf } from "./client-game.ts";
 import type { ClientGame } from "./client-game.ts";
@@ -50,7 +55,7 @@ export function saveClientGame(
  */
 export function restoreClientGame(
   { snapshot, log }: SavedGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): ClientGame | Invalid {
   const session = restoreSession(snapshot, engineRegistry(), log);

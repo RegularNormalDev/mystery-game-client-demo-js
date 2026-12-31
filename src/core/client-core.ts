@@ -42,6 +42,55 @@ export { restoreClientGame, saveClientGame } from "./saved-game.ts";
 export type { SavedGame } from "./saved-game.ts";
 export { lookAtReplay, replaySteps } from "./game-replay.ts";
 
+// Several people at one table, and what happens when one of them goes away.
+export { AwayChoice } from "./away-vote.ts";
+export type { AwayChoiceName } from "./away-vote.ts";
+export {
+  BallotStatus,
+  castVote,
+  endWait,
+  openTable,
+  pauseTable,
+  playerIsBack,
+  playerLeft,
+  resumeTable,
+  tableFacts,
+  tickTable,
+} from "./game-table.ts";
+export type {
+  BallotStatusName,
+  GameTable,
+  TableFacts,
+  TablePerson,
+  TableRules,
+  VoteResult,
+} from "./game-table.ts";
+
+// One game on several machines: the host plays it, the guests see it.
+export {
+  ActionName,
+  GuestMessageType,
+  HostMessageType,
+  NotDoneStatus,
+} from "./game-messages.ts";
+export type {
+  ActionNameText,
+  GuestMessage,
+  HostMessage,
+  NotDoneMessage,
+  UpdateMessage,
+} from "./game-messages.ts";
+export { receiveFromGuest, updateLetters } from "./table-host.ts";
+export type { Letter } from "./table-host.ts";
+export {
+  mainActionMessage,
+  openGuest,
+  receiveFromHost,
+  responseMessage,
+  voteMessage,
+} from "./table-guest.ts";
+export type { GuestGame, GuestUpdate } from "./table-guest.ts";
+
 // What to show.
 export { secondsLeft } from "./game-facts.ts";
 export type { GameFacts, GameWinner } from "./game-facts.ts";
@@ -77,6 +126,7 @@ export type {
   Invalid,
   Item,
   Player,
+  PlayerId,
   ReplayLog,
   Response,
   SeatView,

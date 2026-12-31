@@ -12,10 +12,11 @@ import type {
   GameSession,
   GameSettings,
   Invalid,
+  PlayerId,
   SessionView,
 } from "mystery-game-engine";
 
-import { factsOf } from "./game-facts.ts";
+import { factsOf, turnToActIn } from "./game-facts.ts";
 import { TurnEventType, eventsSeenBy } from "./turn-events.ts";
 import type { GameFacts } from "./game-facts.ts";
 import type { GuessedEvent, TurnEvent } from "./turn-events.ts";
@@ -24,7 +25,7 @@ import type { GuessedEvent, TurnEvent } from "./turn-events.ts";
 export type ClientGame = {
   /** It holds the hidden sets: only debugging may look inside. */
   readonly session: GameSession;
-  readonly playerId: string;
+  readonly playerId: PlayerId;
   /** The turn the last update asked this person to act in, or null. */
   turnToAct: number | null;
   /** How many events the updates so far have given. */
@@ -75,7 +76,7 @@ export type MoveResult =
  */
 export function startClientGame(
   settings: GameSettings,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
   seed: string,
 ): ClientGame | Invalid {
@@ -96,7 +97,7 @@ export function startClientGame(
  */
 export function gameOf(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): ClientGame | Invalid {
   const view = viewFor(session, playerId, now);
@@ -118,7 +119,7 @@ export function gameOf(
  */
 export function joinClientGame(
   { session }: ClientGame,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): ClientGame | Invalid {
   return gameOf(session, playerId, now);
@@ -151,8 +152,26 @@ export function sendClientMove(
   move: unknown,
   now: number,
 ): MoveResult {
+  return sendMoveForTurn(game, move, game.turnToAct, now);
+}
+
+/**
+ * Sends one move for a turn that the person saw somewhere else, such as on
+ * another machine.
+ *
+ * @example
+ * sendMoveForTurn(game, move, facts.turnToAct, now);
+ *
+ * @param turn GameFacts.turnToAct as the person saw it.
+ */
+export function sendMoveForTurn(
+  game: ClientGame,
+  move: unknown,
+  turn: number | null,
+  now: number,
+): MoveResult {
   const current = viewOf(game, now);
-  if (game.turnToAct !== null && game.turnToAct !== turnToActIn(current)) {
+  if (turn !== null && turn !== turnToActIn(current)) {
     return { status: MoveStatus.TooLate, update: updateFrom(game, current) };
   }
   const view = sendMove(game.session, game.playerId, move, now);
@@ -185,24 +204,22 @@ export function updateSince(
   return { facts: factsOf(view, openGuess(view, events)), events, newEvents };
 }
 
-function viewOf({ session, playerId }: ClientGame, now: number): SessionView {
+/**
+ * What the engine shows this person now. Unlike lookAtGame, it leaves the new
+ * events for later.
+ *
+ * @example
+ * viewOf(game, now).isPaused; // false
+ */
+export function viewOf(
+  { session, playerId }: ClientGame,
+  now: number,
+): SessionView {
   const view = viewFor(session, playerId, now);
   if (isInvalid(view)) {
     throw new Error(`the player has no view: ${view.reason}`);
   }
   return view;
-}
-
-/**
- * How many main turns ended before the one this player must act in: they act
- * at most once in each, so the number names their turn.
- *
- * @returns Null when they do not have to act.
- */
-function turnToActIn({ player, positionsToAct }: SessionView): number | null {
-  return positionsToAct.includes(player.position)
-    ? player.playedTurns.length
-    : null;
 }
 
 /** @returns Null when this player has no guess to respond to. */
